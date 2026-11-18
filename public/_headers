@@ -1,13 +1,18 @@
 # Cloudflare Pages response headers. The game is self-contained: everything comes from this origin.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://recipely.net https://*.recipely.net https://app-recipely.web.app https://app-recipely-dev.web.app http://localhost:*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self)
   Cross-Origin-Opener-Policy: same-origin
+  X-Frame-Options: DENY
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 /index.html
   Cache-Control: no-cache
+
+/cover.jpg
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
