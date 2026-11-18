@@ -3,9 +3,9 @@ import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/baloo-2/latin-700.css';
 import { buildKitchen } from './world/kitchen';
 import { Diner } from './game/diner';
-import { DAYS, RECIPES, starsFor, type DayConfig } from './game/rules';
+import { DAYS, RECIPES, UPGRADES, modsFor, starsFor, type DayConfig } from './game/rules';
 import { Hud, starsRow } from './ui/hud';
-import { ICON } from './ui/icons';
+import { COIN, ICON } from './ui/icons';
 import { Sfx } from './systems/sfx';
 import { GameKit } from './systems/game-kit';
 import { Chef } from './world/chef';
@@ -119,6 +119,56 @@ const saveBest = (day: number, stars: number): void => {
   }
 };
 
+// --- Wallet and upgrades (saved coins carry over between days) ---
+const WALLET = 'tiny-diner-wallet';
+const OWNED = 'tiny-diner-owned';
+const readNum = (k: string): number => {
+  try {
+    return Number(localStorage.getItem(k) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+};
+const readOwned = (): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(OWNED) ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+};
+const save = (k: string, v: unknown): void => {
+  try {
+    localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+  } catch {
+    /* not remembered */
+  }
+};
+const walletHtml = (): string => `<span class="wallet"><i>${COIN}</i>${readNum(WALLET)}</span>`;
+
+const showShop = (back: () => void): void => {
+  const owned = readOwned();
+  const wallet = readNum(WALLET);
+  const rows = UPGRADES.map((u) => {
+    const has = owned.includes(u.id);
+    return `<div class="up ${has ? 'owned' : ''}"><div><b>${u.name}</b><span>${u.desc}</span></div>${has ? '<span>✓ Owned</span>' : `<button class="btn green" data-buy="${u.id}" ${wallet < u.cost ? 'disabled' : ''}>${u.cost} coins</button>`}</div>`;
+  }).join('');
+  const card = hud.showCard(`<h2>Diner upgrades</h2><p class="sub">Your savings: ${walletHtml()}</p><div class="shop">${rows}</div><div class="btns"><button class="btn" data-back>Back</button></div>`);
+  card.querySelectorAll<HTMLButtonElement>('[data-buy]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const u = UPGRADES.find((x) => x.id === b.dataset['buy']);
+      if (u === undefined || readNum(WALLET) < u.cost) return;
+      save(WALLET, String(readNum(WALLET) - u.cost));
+      save(OWNED, [...readOwned(), u.id]);
+      Sfx.win();
+      showShop(back);
+    }),
+  );
+  card.querySelector('[data-back]')?.addEventListener('click', () => {
+    Sfx.click();
+    back();
+  });
+};
+
 // --- Game state ---
 let diner: Diner | null = null;
 let paused = false;
@@ -145,7 +195,11 @@ const showTitle = (): void => {
     const s = best[d.day] ?? 0;
     return `<button class="dayb ${d.day === selectedDay ? 'sel' : ''}" data-day="${d.day}" ${d.day > unlocked ? 'disabled' : ''}>${d.day}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small></button>`;
   }).join('');
-  const card = hud.showCard(`<h1>Tiny Diner</h1><p class="sub">A Recipely chef story</p><p>Grill, chop and stack. Serve every guest before they lose patience!</p><div class="days">${days}</div><div class="btns"><button class="btn" data-go>Open Day ${selectedDay}</button></div>`);
+  const card = hud.showCard(`<h1>Tiny Diner</h1><p class="sub">A Recipely chef story</p><p>Grill, chop and stack. Serve every guest before they lose patience!</p><div class="days">${days}</div><div class="btns"><button class="btn blue" data-shop>Upgrades</button><button class="btn" data-go>Open Day ${selectedDay}</button></div><p class="sub" style="margin:10px 0 0">Savings ${walletHtml()}</p>`);
+  card.querySelector('[data-shop]')?.addEventListener('click', () => {
+    Sfx.click();
+    showShop(showTitle);
+  });
   card.querySelectorAll<HTMLButtonElement>('.dayb').forEach((b) =>
     b.addEventListener('click', () => {
       selectedDay = Number(b.dataset['day']);
@@ -180,7 +234,7 @@ const startDay = (d: DayConfig): void => {
       hud.float(p.x, p.y, text, cls);
     },
     end: () => setTimeout(() => showResults(d), 1400),
-  });
+  }, modsFor(readOwned()));
   hud.setDay(d.day);
   hud.setCoins(0, d.goals);
   hud.showPlaying(true);
@@ -191,13 +245,29 @@ const showResults = (d: DayConfig): void => {
   const coins = diner.coins;
   const stars = starsFor(coins, d.goals);
   saveBest(d.day, stars);
+  save(WALLET, String(readNum(WALLET) + coins));
   GameKit.submitScore(`diner-day-${d.day}`, coins, { durationMs: d.seconds * 1000, stars, ingredients: diner.served, hits: diner.lost });
   hud.showPlaying(false);
   hud.clearBubbles();
   const next = DAYS[d.day];
   const title = stars === 3 ? 'Perfect day!' : stars > 0 ? 'Day complete!' : 'Closing time';
   if (stars > 0) Sfx.win();
-  const card = hud.showCard(`<h2>${title}</h2>${starsRow(stars)}<p><b style="font-size:28px">${coins}</b> coins · ${diner.served} served${diner.lost > 0 ? ` · ${diner.lost} left hungry` : ''}</p><div class="btns"><button class="btn blue" data-again>Again</button>${next !== undefined && stars > 0 ? '<button class="btn green" data-next>Next day</button>' : ''}<button class="btn" data-menu>Menu</button></div>`);
+  const card = hud.showCard(`<h2>${title}</h2>${starsRow(stars)}<p><b style="font-size:28px">${coins}</b> coins · ${diner.served} served${diner.lost > 0 ? ` · ${diner.lost} left hungry` : ''}${diner.bestStreak > 2 ? ` · best streak ×${diner.bestStreak}` : ''}</p><p class="sub">Saved to your diner: ${walletHtml()}</p><div class="btns"><button class="btn blue" data-again>Again</button>${next !== undefined && stars > 0 ? '<button class="btn green" data-next>Next day</button>' : ''}<button class="btn" data-shop>Upgrades</button><button class="btn" data-menu>Menu</button></div>`);
+  card.querySelector('[data-shop]')?.addEventListener('click', () => {
+    Sfx.click();
+    showShop(() => showResultsAgain());
+  });
+  const showResultsAgain = (): void => {
+    const c2 = hud.showCard(card.innerHTML);
+    c2.querySelector('[data-again]')?.addEventListener('click', () => startDay(d));
+    c2.querySelector('[data-next]')?.addEventListener('click', () => next !== undefined && showIntro(next));
+    c2.querySelector('[data-menu]')?.addEventListener('click', () => {
+      diner?.dispose();
+      diner = null;
+      showTitle();
+    });
+    c2.querySelector('[data-shop]')?.addEventListener('click', () => showShop(showResultsAgain));
+  };
   card.querySelector('[data-again]')?.addEventListener('click', () => {
     Sfx.click();
     startDay(d);

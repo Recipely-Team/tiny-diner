@@ -94,3 +94,35 @@ export const pickOrder = (day: DayConfig, rand: () => number = Math.random): Rec
   const id = ids[Math.min(ids.length - 1, Math.floor(rand() * ids.length))] ?? 'burger';
   return RECIPES[id] ?? (RECIPES['burger'] as Recipe);
 };
+
+/** Diner upgrades bought with saved coins between days (the light meta the research recommends). */
+export interface Upgrade {
+  readonly id: 'shoes' | 'grill' | 'tipjar' | 'music';
+  readonly name: string;
+  readonly desc: string;
+  readonly cost: number;
+}
+
+export const UPGRADES: readonly Upgrade[] = [
+  { id: 'shoes', name: 'Comfy shoes', desc: 'The chef walks 20 % faster.', cost: 60 },
+  { id: 'grill', name: 'Hot grill', desc: 'Patties cook 25 % faster.', cost: 90 },
+  { id: 'music', name: 'Cozy music', desc: 'Guests wait 20 % longer.', cost: 120 },
+  { id: 'tipjar', name: 'Tip jar', desc: 'Tips are 50 % bigger.', cost: 150 },
+];
+
+export interface Mods {
+  readonly speed: number;
+  readonly grill: number;
+  readonly patience: number;
+  readonly tip: number;
+}
+
+export const modsFor = (owned: readonly string[]): Mods => ({
+  speed: owned.includes('shoes') ? 1.2 : 1,
+  grill: owned.includes('grill') ? 1.25 : 1,
+  patience: owned.includes('music') ? 1.2 : 1,
+  tip: owned.includes('tipjar') ? 1.5 : 1,
+});
+
+/** Bonus for serving in a row without anyone leaving: 0, 0, 3, 6, 9, 12 (capped). */
+export const streakBonus = (streak: number): number => Math.min(4, Math.max(0, streak - 1)) * 3;

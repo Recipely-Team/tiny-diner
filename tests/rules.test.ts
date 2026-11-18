@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, GRILL, RECIPES, addToPlate, canAddToPlate, grillState, isReady, matches, payFor, pickOrder, starsFor } from '../src/game/rules';
+import { DAYS, GRILL, RECIPES, UPGRADES, addToPlate, canAddToPlate, grillState, isReady, matches, modsFor, payFor, pickOrder, starsFor, streakBonus } from '../src/game/rules';
 
 describe('Tiny Diner rules', () => {
   it('grills a patty from raw to cooked to burnt', () => {
@@ -46,5 +46,17 @@ describe('Tiny Diner rules', () => {
     }
     expect(starsFor(85, DAYS[0]!.goals)).toBe(2);
     expect(pickOrder(DAYS[0]!, () => 0.99).id).toBe('burger');
+  });
+});
+
+describe('Tiny Diner meta', () => {
+  it('upgrades change the right knobs only when owned', () => {
+    expect(modsFor([])).toEqual({ speed: 1, grill: 1, patience: 1, tip: 1 });
+    expect(modsFor(['shoes', 'tipjar'])).toEqual({ speed: 1.2, grill: 1, patience: 1, tip: 1.5 });
+    expect(UPGRADES.every((u, i, a) => i === 0 || u.cost >= (a[i - 1] as typeof u).cost)).toBe(true);
+  });
+
+  it('a streak pays from the second serve and caps', () => {
+    expect([1, 2, 3, 5, 9].map(streakBonus)).toEqual([0, 3, 6, 12, 12]);
   });
 });

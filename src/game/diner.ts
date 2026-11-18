@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHOP_SEC, GRILL, addToPlate, canAddToPlate, grillState, isReady, matches, needsChop, needsGrill, payFor, pickOrder, type DayConfig, type Ing, type Item } from './rules';
+import { CHOP_SEC, GRILL, addToPlate, canAddToPlate, grillState, isReady, matches, needsChop, needsGrill, payFor, pickOrder, streakBonus, type DayConfig, type Ing, type Item, type Mods } from './rules';
 import type { Kitchen, Station } from '../world/kitchen';
 import { Chef } from '../world/chef';
 import { Guest } from '../world/guests';
@@ -41,6 +41,8 @@ export class Diner {
   coins = 0;
   served = 0;
   lost = 0;
+  streak = 0;
+  bestStreak = 0;
   timeLeft: number;
   isOver = false;
   private spawnIn = 0.8;
@@ -52,7 +54,9 @@ export class Diner {
     readonly kitchen: Kitchen,
     readonly day: DayConfig,
     private readonly events: DinerEvents,
+    private readonly mods: Mods = { speed: 1, grill: 1, patience: 1, tip: 1 },
   ) {
+    this.chef.speed *= mods.speed;
     this.scene = scene;
     this.timeLeft = day.seconds;
     this.chef.root.position.set(0, 0, -1.6);
@@ -208,7 +212,12 @@ export class Diner {
       this.nope();
       return;
     }
-    const pay = payFor(g.order, g.patienceLeft);
+    const base = payFor(g.order, g.patienceLeft);
+    const tip = Math.round(base.tip * this.mods.tip);
+    this.streak++;
+    this.bestStreak = Math.max(this.bestStreak, this.streak);
+    const bonus = streakBonus(this.streak);
+    const pay = { price: base.price + bonus, tip };
     this.coins += pay.price + pay.tip;
     this.served++;
     const plateStation = this.state.get(h.from);
@@ -219,7 +228,8 @@ export class Diner {
     Sfx.win();
     GameKit.haptic('success');
     const at = g.root.position.clone().setY(1.6);
-    this.events.coins(pay.price + pay.tip, at, pay.tip > 0 ? `+${pay.price} +${pay.tip} tip` : `+${pay.price}`, 'big');
+    this.events.coins(pay.price + pay.tip, at, `+${pay.price + pay.tip}${pay.tip > 0 ? ` (tip ${pay.tip})` : ''}`, 'big');
+    if (bonus > 0) this.events.coins(bonus, at.clone().setY(2.4), `Streak ×${this.streak}!`, 'streak');
     this.puffs.burst(at, 0xffd96b, 14);
   }
 
@@ -250,7 +260,7 @@ export class Diner {
       if (st === undefined) continue;
       if (s.kind === 'grill') {
         if (st.item !== null) {
-          st.grillT += dt;
+          st.grillT += dt * this.mods.grill;
           const next = grillState(st.grillT);
           if (next !== st.item.state) {
             st.item = { ing: 'patty', state: next };
@@ -286,7 +296,7 @@ export class Diner {
         const seat = free[Math.floor(Math.random() * free.length)] as number;
         const spot = this.kitchen.seats[seat]?.spot;
         if (spot !== undefined) {
-          const g = new Guest(pickOrder(this.day), this.day.patience, seat, spot);
+          const g = new Guest(pickOrder(this.day), this.day.patience * this.mods.patience, seat, spot);
           this.guests[seat] = g;
           this.scene.add(g.root);
           Sfx.bell();
@@ -299,6 +309,7 @@ export class Diner {
       if (g.state === 'waiting' && g.patienceLeft <= 0) {
         g.leave(false);
         this.lost++;
+        this.streak = 0;
         Sfx.hurt();
         GameKit.haptic('fail');
         this.events.coins(0, g.root.position.clone().setY(1.5), 'Too slow…', 'bad');

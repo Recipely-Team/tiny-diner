@@ -40,6 +40,9 @@
       .float { position: absolute; transform: translate(-50%, -50%); font-weight: 800; font-size: 26px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink); animation: rise 1.2s ease-out forwards; white-space: nowrap; }
       .float.bad { color: #ffd2c8; font-size: 20px; }
       .float.big { font-size: 32px; color: #ffd96b; }
+      .float.streak { font-size: 24px; color: #ff9cc6; }
+      .wallet { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 20px; } .wallet i { width: 22px; height: 22px; display: inline-block; }
+      .shop { display: grid; gap: 8px; margin: 8px 0; text-align: left; } .up { display: flex; gap: 10px; align-items: center; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 10px; } .up b { display: block; font-size: 17px; } .up span { font-size: 13px; opacity: .8; } .up .btn { min-width: 0; font-size: 16px; padding: 4px 12px 0; margin-left: auto; white-space: nowrap; } .up .btn[disabled] { background: #c9bfb3; box-shadow: none; } .up.owned { background: #e9f7e3; } .up > span:last-child { margin-left: auto; font-weight: 800; color: #3e9b3a; white-space: nowrap; }
       .card-wrap { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(43,29,23,.32); pointer-events: auto; padding: 16px; }
       .card { background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 rgba(74,46,34,.3); padding: 20px 24px; width: min(420px, 92vw); text-align: center; animation: cardin .35s cubic-bezier(.3,1.4,.6,1); max-height: 92vh; overflow: auto; }
       .card h1 { margin: 0; font-size: 44px; line-height: 1; color: var(--orange); text-shadow: 0 3px 0 var(--ink); -webkit-text-stroke: 1.5px var(--ink); }
