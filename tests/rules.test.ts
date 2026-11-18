@@ -44,7 +44,7 @@ describe('Tiny Diner rules', () => {
       const best = Math.max(...d.menu.map((id) => RECIPES[id]!.price * 1.6));
       expect(guests * best).toBeGreaterThan(d.goals[2]);
     }
-    expect(starsFor(85, DAYS[0]!.goals)).toBe(2);
+    expect(starsFor(105, DAYS[0]!.goals)).toBe(2);
     expect(pickOrder(DAYS[0]!, () => 0.99).id).toBe('burger');
   });
 });

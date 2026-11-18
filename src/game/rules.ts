@@ -79,11 +79,11 @@ export interface DayConfig {
 }
 
 export const DAYS: readonly DayConfig[] = [
-  { day: 1, title: 'Opening day', story: 'The little diner opens its doors. Grill a patty, put it in a bun, and serve your first guests!', menu: ['burger'], seconds: 90, every: 11, patience: 34, goals: [40, 80, 110] },
+  { day: 1, title: 'Opening day', story: 'The little diner opens its doors. Grill a patty, put it in a bun, and serve your first guests!', menu: ['burger'], seconds: 90, every: 11, patience: 34, goals: [50, 100, 130] },
   { day: 2, title: 'Say cheese', story: 'Word gets around. Today the regulars want their burgers with a slice of cheese.', menu: ['burger', 'cheeseburger'], seconds: 100, every: 10, patience: 32, goals: [70, 130, 180] },
   { day: 3, title: 'Garden fresh', story: 'The market delivered crisp lettuce and ripe tomatoes. Chop them on the board for a salad.', menu: ['cheeseburger', 'salad', 'veggie'], seconds: 110, every: 9.5, patience: 32, goals: [90, 170, 230] },
-  { day: 4, title: 'The Deluxe', story: 'A food critic is in town. Everything on one bun: the Deluxe Burger joins the menu.', menu: ['burger', 'cheeseburger', 'salad', 'deluxe'], seconds: 120, every: 9, patience: 34, goals: [120, 220, 300] },
-  { day: 5, title: 'Full house', story: 'The whole town is here. Keep the grill busy and the plates moving!', menu: ['burger', 'cheeseburger', 'salad', 'veggie', 'deluxe'], seconds: 120, every: 7.5, patience: 30, goals: [150, 260, 360] },
+  { day: 4, title: 'The Deluxe', story: 'A food critic is in town. Everything on one bun: the Deluxe Burger joins the menu.', menu: ['burger', 'cheeseburger', 'salad', 'deluxe'], seconds: 120, every: 9, patience: 34, goals: [110, 200, 280] },
+  { day: 5, title: 'Full house', story: 'The whole town is here. Keep the grill busy and the plates moving!', menu: ['burger', 'cheeseburger', 'salad', 'veggie', 'deluxe'], seconds: 120, every: 7.5, patience: 30, goals: [130, 240, 330] },
 ];
 
 export const starsFor = (coins: number, goals: readonly [number, number, number]): number => goals.filter((g) => coins >= g).length;
