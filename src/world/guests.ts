@@ -2,6 +2,20 @@ import * as THREE from 'three';
 import { mesh, toon, C } from './materials';
 import type { Recipe } from '../game/rules';
 
+/** Shared geometries: a new guest arrives every few seconds, so each one must not build its own. */
+const geoCache = new Map<string, THREE.BufferGeometry>();
+const G = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
+  let g = geoCache.get(key);
+  if (g === undefined) {
+    g = make();
+    geoCache.set(key, g);
+  }
+  return g;
+};
+
+const BLUSH = new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: 0.7 });
+const SHADOW = new THREE.MeshBasicMaterial({ color: 0x5a3424, transparent: true, opacity: 0.16, depthWrite: false });
+
 const BODY_COLORS = [0x8fb8d9, 0xffb3c7, 0xb9a7e8, 0x9fd8b4, 0xffd38a, 0xf4a28c];
 /** Waiting guests turn three-quarters towards the camera so their faces show. */
 const FACE = 1.32;
@@ -31,55 +45,55 @@ export class Guest {
     this.seat = seat;
     this.target = spot.clone();
     const color = BODY_COLORS[Math.floor(Math.random() * BODY_COLORS.length)] ?? 0x8fb8d9;
-    const b = mesh(new THREE.SphereGeometry(0.42, 22, 16), color, { outline: 0.03 });
+    const b = mesh(G('g1', () => new THREE.SphereGeometry(0.42, 22, 16)), color, { outline: 0.03 });
     b.scale.set(1, 1.08, 0.95);
     b.position.y = 0.48;
     this.body.add(b);
     for (const z of [-0.14, 0.14]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), toon(C.eye));
+      const eye = new THREE.Mesh(G('g2', () => new THREE.SphereGeometry(0.055, 10, 8)), toon(C.eye));
       eye.position.set(-0.37, 0.58, z);
       eye.scale.set(0.5, 1.2, 0.85);
       this.body.add(eye);
-      const blush = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: 0.7 }));
+      const blush = new THREE.Mesh(G('g3', () => new THREE.CircleGeometry(0.06, 14)), BLUSH);
       blush.position.set(-0.385, 0.46, z * 1.6);
       blush.rotation.y = -Math.PI / 2;
       this.body.add(blush);
     }
-    this.mouth = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.013, 6, 10, Math.PI), toon(C.eye));
+    this.mouth = new THREE.Mesh(G('g4', () => new THREE.TorusGeometry(0.04, 0.013, 6, 10, Math.PI)), toon(C.eye));
     this.mouth.position.set(-0.4, 0.45, 0);
     this.mouth.rotation.set(0, -Math.PI / 2, Math.PI);
     this.body.add(this.mouth);
     for (const z of [-0.15, 0.15]) {
-      const foot = mesh(new THREE.SphereGeometry(0.09, 10, 8), color, { outline: 0.02 });
+      const foot = mesh(G('g5', () => new THREE.SphereGeometry(0.09, 10, 8)), color, { outline: 0.02 });
       foot.position.set(-0.05, 0.07, z);
       foot.scale.set(1.3, 0.6, 1);
       this.body.add(foot);
     }
     const hat = HATS[Math.floor(Math.random() * HATS.length)];
     if (hat === 'beanie') {
-      const h = mesh(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), C.red, { outline: 0.02 });
+      const h = mesh(G('g6', () => new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2)), C.red, { outline: 0.02 });
       h.position.y = 0.82;
-      const pom = mesh(new THREE.SphereGeometry(0.08, 8, 6), 0xfff6ea, { outline: 0.015 });
+      const pom = mesh(G('g7', () => new THREE.SphereGeometry(0.08, 8, 6)), 0xfff6ea, { outline: 0.015 });
       pom.position.y = 0.32;
       h.add(pom);
       this.body.add(h);
     } else if (hat === 'bow') {
       for (const z of [-0.1, 0.1]) {
-        const w = mesh(new THREE.ConeGeometry(0.1, 0.18, 8), 0xff6f91, { outline: 0.015 });
+        const w = mesh(G('g8', () => new THREE.ConeGeometry(0.1, 0.18, 8)), 0xff6f91, { outline: 0.015 });
         w.rotation.x = z > 0 ? -Math.PI / 2 : Math.PI / 2;
         w.position.set(0, 0.9, z);
         this.body.add(w);
       }
     } else if (hat === 'cap') {
-      const cap = mesh(new THREE.SphereGeometry(0.33, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), 0x4f8fd1, { outline: 0.02 });
+      const cap = mesh(G('g9', () => new THREE.SphereGeometry(0.33, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.4)), 0x4f8fd1, { outline: 0.02 });
       cap.position.y = 0.76;
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 12, 1, false, 0, Math.PI), toon(0x3b6ea3));
+      const brim = new THREE.Mesh(G('g10', () => new THREE.CylinderGeometry(0.2, 0.2, 0.03, 12, 1, false, 0, Math.PI)), toon(0x3b6ea3));
       brim.position.set(-0.22, 0.8, 0);
       brim.rotation.y = Math.PI / 2;
       this.body.add(cap, brim);
     }
     this.root.add(this.body);
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.38, 20), new THREE.MeshBasicMaterial({ color: 0x5a3424, transparent: true, opacity: 0.16, depthWrite: false }));
+    const shadow = new THREE.Mesh(G('g11', () => new THREE.CircleGeometry(0.38, 20)), SHADOW);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.012;
     this.root.add(shadow);

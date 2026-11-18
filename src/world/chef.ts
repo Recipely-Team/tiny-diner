@@ -2,6 +2,21 @@ import * as THREE from 'three';
 import { C, mesh, toon } from './materials';
 import { clear } from './food';
 
+/** Shared geometries: a fresh chef is built for every day, so the shapes are made once. */
+const geoCache = new Map<string, THREE.BufferGeometry>();
+const G = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
+  let g = geoCache.get(key);
+  if (g === undefined) {
+    g = make();
+    geoCache.set(key, g);
+  }
+  return g;
+};
+
+const BLUSH = new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: 0.75 });
+const SHADOW = new THREE.MeshBasicMaterial({ color: 0x5a3424, transparent: true, opacity: 0.18, depthWrite: false });
+const SHINE = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
 /**
  * The Recipely chef in 3D — the "Mochi chef" direction: a big soft cream head, a small bean body in a
  * white coat, tiny arms, an apricot hair tuft and a puffy chef hat.
@@ -30,16 +45,16 @@ export class Chef {
   constructor() {
     this.root.add(this.body);
 
-    const coat = mesh(new THREE.CapsuleGeometry(0.34, 0.28, 6, 16), C.hat);
+    const coat = mesh(G('c1', () => new THREE.CapsuleGeometry(0.34, 0.28, 6, 16)), C.hat);
     coat.position.y = 0.52;
     coat.scale.set(1, 1, 0.92);
     this.body.add(coat);
-    const apron = mesh(new THREE.CapsuleGeometry(0.3, 0.16, 4, 12, ), C.apricot, { outline: false });
+    const apron = mesh(G('c2', () => new THREE.CapsuleGeometry(0.3, 0.16, 4, 12, )), C.apricot, { outline: false });
     apron.position.set(0, 0.46, 0.09);
     apron.scale.set(0.82, 0.86, 0.72);
     this.body.add(apron);
     for (const x of [-0.13, 0.13]) {
-      const foot = mesh(new THREE.SphereGeometry(0.11, 12, 8), 0xf6e3cf, { outline: 0.02 });
+      const foot = mesh(G('c3', () => new THREE.SphereGeometry(0.11, 12, 8)), 0xf6e3cf, { outline: 0.02 });
       foot.position.set(x, 0.08, 0.04);
       foot.scale.set(1, 0.6, 1.25);
       this.body.add(foot);
@@ -47,7 +62,7 @@ export class Chef {
     const arm = (x: number): THREE.Object3D => {
       const a = new THREE.Group();
       a.position.set(x, 0.66, 0.05);
-      const hand = mesh(new THREE.SphereGeometry(0.1, 12, 8), C.hat, { outline: 0.02 });
+      const hand = mesh(G('c4', () => new THREE.SphereGeometry(0.1, 12, 8)), C.hat, { outline: 0.02 });
       hand.position.set(0, -0.12, 0.08);
       a.add(hand);
       this.body.add(a);
@@ -58,35 +73,35 @@ export class Chef {
 
     this.head.position.y = 1.18;
     this.body.add(this.head);
-    const face = mesh(new THREE.SphereGeometry(0.46, 28, 20), C.cream, { outline: 0.03 });
+    const face = mesh(G('c5', () => new THREE.SphereGeometry(0.46, 28, 20)), C.cream, { outline: 0.03 });
     face.scale.set(1.08, 0.94, 1);
     this.head.add(face);
     for (const x of [-0.17, 0.17]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), toon(C.eye));
+      const eye = new THREE.Mesh(G('c6', () => new THREE.SphereGeometry(0.065, 12, 10)), toon(C.eye));
       eye.position.set(x, 0.0, 0.42);
       eye.scale.set(0.85, 1.15, 0.5);
-      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const shine = new THREE.Mesh(G('c7', () => new THREE.SphereGeometry(0.022, 8, 6)), SHINE);
       shine.position.set(0.025, 0.03, 0.05);
       eye.add(shine);
       this.head.add(eye);
       this.eyes.push(eye);
-      const blush = new THREE.Mesh(new THREE.CircleGeometry(0.075, 16), new THREE.MeshBasicMaterial({ color: C.blush, transparent: true, opacity: 0.75 }));
+      const blush = new THREE.Mesh(G('c8', () => new THREE.CircleGeometry(0.075, 16)), BLUSH);
       blush.position.set(x * 1.55, -0.1, 0.405);
       blush.lookAt(blush.position.clone().multiplyScalar(2.2));
       this.head.add(blush);
     }
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 6, 12, Math.PI), toon(C.eye));
+    const mouth = new THREE.Mesh(G('c9', () => new THREE.TorusGeometry(0.045, 0.014, 6, 12, Math.PI)), toon(C.eye));
     mouth.position.set(0, -0.12, 0.44);
     mouth.rotation.z = Math.PI;
     this.head.add(mouth);
-    const tuft = mesh(new THREE.SphereGeometry(0.11, 10, 8), C.apricot, { outline: 0.02 });
+    const tuft = mesh(G('c10', () => new THREE.SphereGeometry(0.11, 10, 8)), C.apricot, { outline: 0.02 });
     tuft.position.set(-0.12, 0.33, 0.33);
     tuft.scale.set(1.4, 0.7, 0.9);
     this.head.add(tuft);
 
     const hat = new THREE.Group();
     hat.position.y = 0.36;
-    const band = mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.2, 20), C.hat);
+    const band = mesh(G('c11', () => new THREE.CylinderGeometry(0.33, 0.35, 0.2, 20)), C.hat);
     band.position.y = 0.05;
     hat.add(band);
     const puffs: [number, number, number, number][] = [
@@ -97,7 +112,7 @@ export class Chef {
       [0, 0.27, 0.18, 0.19],
     ];
     for (const [x, y, z, r] of puffs) {
-      const p = mesh(new THREE.SphereGeometry(r, 16, 12), C.hat, { outline: 0.02 });
+      const p = mesh(G('c12', () => new THREE.SphereGeometry(r, 16, 12)), C.hat, { outline: 0.02 });
       p.position.set(x, y, z);
       hat.add(p);
     }
@@ -106,7 +121,7 @@ export class Chef {
     this.hands.position.set(0, 0.86, 0.42);
     this.body.add(this.hands);
 
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: 0x5a3424, transparent: true, opacity: 0.18, depthWrite: false }));
+    const shadow = new THREE.Mesh(G('c13', () => new THREE.CircleGeometry(0.42, 24)), SHADOW);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.012;
     this.root.add(shadow);

@@ -11,13 +11,23 @@ import type { Ing, Item } from '../game/rules';
  */
 const SEG = 20;
 
-const bunBottom = (): THREE.Mesh => mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.11, SEG), C.bun, { outline: 0.025 });
+/** Geometries are shared: food is redrawn often (every pick-up and drop), so new ones would pile up on the GPU. */
+const geoCache = new Map<string, THREE.BufferGeometry>();
+const G = <T extends THREE.BufferGeometry>(key: string, make: () => T): T => {
+  const hit = geoCache.get(key);
+  if (hit !== undefined) return hit as T;
+  const g = make();
+  geoCache.set(key, g);
+  return g;
+};
+
+const bunBottom = (): THREE.Mesh => mesh(G('bunB', () => new THREE.CylinderGeometry(0.3, 0.27, 0.11, SEG)), C.bun, { outline: 0.025 });
 
 const bunTop = (): THREE.Object3D => {
-  const g = new THREE.SphereGeometry(0.31, SEG, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  const g = G('bunT', () => new THREE.SphereGeometry(0.31, SEG, 12, 0, Math.PI * 2, 0, Math.PI / 2));
   const top = mesh(g, C.bunTop, { outline: 0.025 });
   top.scale.y = 0.62;
-  const seed = new THREE.SphereGeometry(0.022, 6, 4);
+  const seed = G('seed', () => new THREE.SphereGeometry(0.022, 6, 4));
   const seedMat = toon(0xfff6e0);
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + i;
@@ -31,31 +41,34 @@ const bunTop = (): THREE.Object3D => {
 };
 
 const patty = (state: Item['state']): THREE.Mesh =>
-  mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.1, SEG), state === 'burnt' ? C.pattyBurnt : state === 'cooked' ? C.pattyCooked : C.pattyRaw, { outline: 0.025 });
+  mesh(G('patty', () => new THREE.CylinderGeometry(0.29, 0.29, 0.1, SEG)), state === 'burnt' ? C.pattyBurnt : state === 'cooked' ? C.pattyCooked : C.pattyRaw, { outline: 0.025 });
 
 const cheese = (): THREE.Mesh => {
-  const m = mesh(new THREE.BoxGeometry(0.52, 0.035, 0.52), C.yellow, { outline: 0.02 });
+  const m = mesh(G('cheese', () => new THREE.BoxGeometry(0.52, 0.035, 0.52)), C.yellow, { outline: 0.02 });
   m.rotation.y = Math.PI / 4;
   return m;
 };
 
 const lettuceLeaf = (): THREE.Mesh => {
-  const g = new THREE.CylinderGeometry(0.36, 0.36, 0.04, 14, 1);
-  const pos = g.attributes['position'] as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) {
+  const g = G('leaf', () => {
+    const g = new THREE.CylinderGeometry(0.36, 0.36, 0.04, 14, 1);
+    const pos = g.attributes['position'] as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const r = Math.hypot(x, z);
     if (r > 0.3) pos.setY(i, pos.getY(i) + Math.sin(Math.atan2(z, x) * 7) * 0.025);
   }
-  g.computeVertexNormals();
+    g.computeVertexNormals();
+    return g;
+  });
   return mesh(g, C.green, { outline: 0.02 });
 };
 
 const tomatoSlices = (): THREE.Object3D => {
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) {
-    const s = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 14), C.red, { outline: 0.018 });
+    const s = mesh(G('tslice', () => new THREE.CylinderGeometry(0.13, 0.13, 0.05, 14)), C.red, { outline: 0.018 });
     s.position.set(Math.cos(i * 2.1) * 0.13, 0, Math.sin(i * 2.1) * 0.13);
     g.add(s);
   }
@@ -64,10 +77,10 @@ const tomatoSlices = (): THREE.Object3D => {
 
 const wholeLettuce = (): THREE.Object3D => {
   const g = new THREE.Group();
-  const head = mesh(new THREE.IcosahedronGeometry(0.26, 1), C.green, { outline: 0.025 });
+  const head = mesh(G('lhead', () => new THREE.IcosahedronGeometry(0.26, 1)), C.green, { outline: 0.025 });
   head.scale.y = 0.85;
   g.add(head);
-  const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), toon(0xb8ea8e));
+  const inner = new THREE.Mesh(G('linner', () => new THREE.IcosahedronGeometry(0.2, 1)), toon(0xb8ea8e));
   inner.position.y = 0.06;
   g.add(inner);
   return g;
@@ -75,10 +88,10 @@ const wholeLettuce = (): THREE.Object3D => {
 
 const wholeTomato = (): THREE.Object3D => {
   const g = new THREE.Group();
-  const t = mesh(new THREE.SphereGeometry(0.22, SEG, 14), C.red, { outline: 0.025 });
+  const t = mesh(G('tomato', () => new THREE.SphereGeometry(0.22, SEG, 14)), C.red, { outline: 0.025 });
   t.scale.y = 0.85;
   g.add(t);
-  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.08, 5), toon(0x3e9b3a));
+  const leaf = new THREE.Mesh(G('tleaf', () => new THREE.ConeGeometry(0.09, 0.08, 5)), toon(0x3e9b3a));
   leaf.position.y = 0.2;
   g.add(leaf);
   return g;
@@ -111,9 +124,9 @@ const LAYER_H: Record<Ing, number> = { bun: 0.11, patty: 0.1, cheese: 0.035, let
 /** A plate with its contents stacked. Salad (no bun) is heaped instead of stacked. */
 export const plateModel = (contents: readonly Ing[]): THREE.Group => {
   const g = new THREE.Group();
-  const plate = mesh(new THREE.CylinderGeometry(0.44, 0.36, 0.06, 28), C.plate, { outline: 0.025 });
+  const plate = mesh(G('plate', () => new THREE.CylinderGeometry(0.44, 0.36, 0.06, 28)), C.plate, { outline: 0.025 });
   g.add(plate);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.025, 6, 28), toon(0xe8eef3));
+  const rim = new THREE.Mesh(G('rim', () => new THREE.TorusGeometry(0.4, 0.025, 6, 28)), toon(0xe8eef3));
   rim.rotation.x = Math.PI / 2;
   rim.position.y = 0.03;
   g.add(rim);
