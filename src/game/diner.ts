@@ -309,6 +309,12 @@ export class Diner {
       this.timeLeft = 0;
       this.isOver = true;
       for (const g of this.guests) if (g !== null && g.state !== 'leaving') g.leave(false);
+      const front = new THREE.Vector3(-1.2, 0, 2.3);
+      this.chef.walkTo(front, () => {
+        this.chef.face(front.clone().add(new THREE.Vector3(0.5, 0, 0.85)));
+        if (this.served > 0) this.chef.hop();
+        else this.chef.shake();
+      });
       this.events.end();
     }
   }
