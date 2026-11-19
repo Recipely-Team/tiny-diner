@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/baloo-2/latin-700.css';
 import { buildKitchen } from './world/kitchen';
+import { mergeStatic } from './world/merge-static';
 import { Diner } from './game/diner';
 import { DAYS, RECIPES, UPGRADES, modsFor, starsFor, type DayConfig } from './game/rules';
 import { Hud, starsRow } from './ui/hud';
@@ -20,10 +21,16 @@ import { Chef } from './world/chef';
 await document.fonts.load('800 20px "Baloo 2"').catch(() => undefined);
 
 const app = document.getElementById('app') as HTMLElement;
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+// Performance (docs/research/performance.md): pixel ratio capped at 1.5 and lowered when frames
+// run long; antialiasing only where pixels are big enough to need it; the room's shadows are
+// drawn once (characters carry their own shadow discs).
+const DPR = window.devicePixelRatio || 1;
+const PIXEL_CAP = Math.min(1.5, DPR);
+const renderer = new THREE.WebGLRenderer({ antialias: DPR < 2.5, powerPreference: 'high-performance' });
+renderer.setPixelRatio(PIXEL_CAP);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x000000, 0);
 app.append(renderer.domElement);
@@ -43,7 +50,25 @@ sun.shadow.radius = 3;
 scene.add(sun);
 
 const kitchen = buildKitchen();
+for (const s of kitchen.stations) s.slot.userData['dynamic'] = true;
+const merge = mergeStatic(kitchen.root);
 scene.add(kitchen.root);
+
+/** Bakes the room's shadow map once: only static room parts cast; everything that moves has a disc. */
+const bakeShadows = (): void => {
+  const isStatic = (o: THREE.Object3D): boolean => {
+    let inRoom = false;
+    for (let p: THREE.Object3D | null = o; p !== null; p = p.parent) {
+      if (p.userData['dynamic'] === true) return false;
+      if (p === kitchen.root) inRoom = true;
+    }
+    return inRoom;
+  };
+  scene.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.castShadow && !isStatic(o)) o.castShadow = false;
+  });
+  renderer.shadowMap.needsUpdate = true;
+};
 
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
 const LOOK = new THREE.Vector3(0.4, 0.6, -0.1);
@@ -92,8 +117,38 @@ const fit = (): void => {
   camera.bottom = cy - h / 2 / scale;
   camera.updateProjectionMatrix();
 };
-window.addEventListener('resize', fit);
+let needsRender = true;
+window.addEventListener('resize', () => {
+  fit();
+  bakeShadows();
+  needsRender = true;
+});
 fit();
+
+/**
+ * Adaptive resolution: frames that stay long (> 22 ms on average over ~1 s) lower the pixel ratio
+ * a step (to 1 at worst); a steady fast run (< 15 ms for ~4 s) raises it back toward the cap.
+ */
+const quality = { ratio: PIXEL_CAP, sum: 0, n: 0, fast: 0, last: performance.now() };
+const adaptQuality = (): void => {
+  const now = performance.now();
+  quality.sum += now - quality.last;
+  quality.last = now;
+  quality.n += 1;
+  if (quality.n < 60) return;
+  const avg = quality.sum / quality.n;
+  quality.sum = 0;
+  quality.n = 0;
+  if (avg > 22 && quality.ratio > 1) {
+    quality.ratio = Math.max(1, quality.ratio - 0.25);
+    quality.fast = 0;
+  } else if (avg < 15 && quality.ratio < PIXEL_CAP && ++quality.fast >= 4) {
+    quality.ratio = Math.min(PIXEL_CAP, quality.ratio + 0.25);
+    quality.fast = 0;
+  } else return;
+  renderer.setPixelRatio(quality.ratio);
+  fit();
+};
 
 const toScreen = (p: THREE.Vector3): { x: number; y: number } => {
   const v = p.clone().project(camera);
@@ -404,11 +459,17 @@ const frame = (): void => {
     titleChef.update(dt, t);
     if (Math.random() < dt * 0.4) titleChef.hop();
   }
-  renderer.render(scene, camera);
+  // A paused day shows a card over a still scene: draw it once, then stop drawing until it resumes.
+  if (!paused || needsRender) {
+    renderer.render(scene, camera);
+    needsRender = false;
+    if (!paused) adaptQuality();
+  }
   requestAnimationFrame(frame);
 };
 showTitle();
+bakeShadows();
 frame();
 
 // Test hooks for an automated browser.
-Object.assign(window as object, { __diner: () => diner, __renderer: renderer, __scene: scene, __THREE: THREE, __camera: camera, __kitchen: kitchen, __toScreen: toScreen });
+Object.assign(window as object, { __diner: () => diner, __renderer: renderer, __scene: scene, __THREE: THREE, __camera: camera, __kitchen: kitchen, __toScreen: toScreen, __merge: merge, __quality: quality });

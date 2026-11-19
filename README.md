@@ -72,7 +72,7 @@ Day 1 has a guide arrow that always points at the next useful tap.
 | Cameras | `src/main.ts` | Orthographic diorama, fitted to any aspect; the Recipely app opens it in landscape |
 | Host bridge | `src/systems/game-kit.ts` | Game Kit v1 messages to the Recipely app |
 
-**Measured** on desktop Chrome: 60 fps, ~217 draw calls, ~22 k triangles; 205 KB gzipped with Three.js.
+**Measured** (headless, 844×390 at 3× density, a running day): 8.3 ms a frame and 96 draw calls, down from 22.1 ms and 217 — the static room is merged per material, its shadows are drawn once, and the pixel ratio adapts (cap 1.5).
 
 ```bash
 npm install
@@ -92,8 +92,6 @@ no app release.
 
 - **Online co-op**: two to four chefs in one diner, joined by a room code, on a Cloudflare Durable
   Object — see [`docs/research/multiplayer.md`](docs/research/multiplayer.md).
-- **Faster on phones**: adaptive resolution, shadows drawn once, render on demand, fewer draw calls —
-  see [`docs/research/performance.md`](docs/research/performance.md).
 - **Your diner**: decor and upgrades between days; the player's Recipely chef outfit in 3D.
 - **More days**: days 6–15 with new dishes and stations.
 
