@@ -29,7 +29,7 @@ and serve every guest before their patience runs out.
 <td width="33%" valign="top">
 
 **👆 Tap to cook**<br/>
-Tap a crate, the grill, the board, a plate or a guest. The chef walks there and does the job. One hand, one thumb.
+Tap a crate, the grill, the board, a plate, a guest or their order bubble. The chef walks there and does the job. Played in landscape.
 
 </td>
 <td width="33%" valign="top">
@@ -69,7 +69,7 @@ Day 1 has a guide arrow that always points at the next useful tap.
 | 3D world | `src/world/` | Diorama built from primitives (no model files): toon ramp, inverted-hull outlines, instanced floor |
 | Chef | `src/world/chef.ts` | The Recipely "Mochi chef" in 3D: walk, bob, blink, hop, chop |
 | HUD | `src/ui/` | DOM over the canvas: crisp text, SVG icons, order bubbles that follow the guests |
-| Cameras | `src/main.ts` | Orthographic diorama, fitted to any aspect; portrait phones view from the street side |
+| Cameras | `src/main.ts` | Orthographic diorama, fitted to any aspect; the Recipely app opens it in landscape |
 | Host bridge | `src/systems/game-kit.ts` | Game Kit v1 messages to the Recipely app |
 
 **Measured** on desktop Chrome: 60 fps, ~217 draw calls, ~22 k triangles; 205 KB gzipped with Three.js.
@@ -80,6 +80,22 @@ npm run dev     # local server, reachable from a phone on the same network
 npm test        # the rules
 npm run build
 ```
+
+## Inside Recipely
+
+Recipely lists the game from its server catalogue and opens it full screen (a WebView on phones, an
+embedded frame on the web) at `recipely-tiny-diner.pages.dev`. Guests play too; signed-in players
+arrive with a short Recipely game token. A deploy here reaches every installed app on its next open —
+no app release.
+
+## Next
+
+- **Online co-op**: two to four chefs in one diner, joined by a room code, on a Cloudflare Durable
+  Object — see [`docs/research/multiplayer.md`](docs/research/multiplayer.md).
+- **Faster on phones**: adaptive resolution, shadows drawn once, render on demand, fewer draw calls —
+  see [`docs/research/performance.md`](docs/research/performance.md).
+- **Your diner**: decor and upgrades between days; the player's Recipely chef outfit in 3D.
+- **More days**: days 6–15 with new dishes and stations.
 
 ## License
 
