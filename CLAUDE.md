@@ -21,7 +21,7 @@ on Cloudflare Pages, opened inside the Recipely app (landscape). Not part of the
 - **No per-frame allocation**, dispose what a day creates (a GPU geometry leak was fixed here once).
 - **Deploying is going live**: a Pages deploy reaches every installed Recipely app on its next open.
 - **Design first** for new art and screens: the Recipely Claude Design project, then build.
-- **GitHub**: one write at a time (push, PR, merge), each after the previous result. Never bursts.
+- **Outside services** (GitHub, Cloudflare, Firebase, stores…): never poll, never create repos or accounts, few and batched writes — the owner's GitHub account was suspended twice in Nov 2026 for automated activity. Limits and rules: `~/.claude/docs/third-party-limits.md`, enforced by the `github-guard` / `services-guard` hooks. A Pages deploy counts too: batch changes into one deploy.
 - English only in code, comments and docs.
 
 ## Skills (`.claude/skills/`)
