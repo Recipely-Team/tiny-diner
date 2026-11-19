@@ -95,6 +95,7 @@ export class Hud {
     let b = this.bubbles.get(id);
     if (b === undefined) {
       b = el('div', `bubble ${cls}`);
+      b.dataset['id'] = id;
       this.layer.append(b);
       this.bubbles.set(id, b);
     }

@@ -23,6 +23,9 @@
       .gstar.pop { animation: pop .5s; }
       .pause-btn { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); background: #8fb8d9; color: #fff; font: 800 18px var(--font); box-shadow: 0 3px 0 rgba(74,46,34,.3); cursor: pointer; }
       .bubble { position: absolute; left: 0; top: 0; will-change: transform; }
+      .bubble.order, .bubble.ringb { pointer-events: auto; cursor: pointer; }
+      /* Inside the Recipely app its close button sits top-left: leave it room. */
+      .hosted .bar { left: max(64px, calc(env(safe-area-inset-left) + 54px)); }
       .bubble.order { background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; padding: 4px 8px 6px; box-shadow: 0 4px 0 rgba(74,46,34,.22); text-align: center; min-width: 74px; }
       .bubble.order::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; background: var(--cream); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
       .oname { font-weight: 800; font-size: 13px; line-height: 16px; white-space: nowrap; }

@@ -332,6 +332,21 @@ renderer.domElement.addEventListener('pointerdown', (e) => {
   if (near !== undefined && near.d < 1.2 && diner.guests[near.i]?.state === 'waiting') diner.tap({ seat: near.i });
 });
 
+// Tapping an order bubble serves that guest, and a cooking ring taps its station: on a phone the
+// bubble is the big target over a small guest, and a tap on it used to fall through to the floor.
+hud.root.addEventListener('pointerdown', (e) => {
+  if (diner === null || paused || diner.isOver) return;
+  const b = (e.target as HTMLElement).closest('.bubble.order, .bubble.ringb') as HTMLElement | null;
+  const id = b?.dataset['id'];
+  if (id === undefined) return;
+  e.stopPropagation();
+  if (id.startsWith('g')) {
+    const seat = Number(id.slice(1));
+    if (diner.guests[seat]?.state === 'waiting') diner.tap({ seat });
+  } else if (id.startsWith('s-')) diner.tap({ station: id.slice(2) });
+});
+if (GameKit.isHosted()) document.documentElement.classList.add('hosted');
+
 // --- Host bridge ---
 GameKit.on((m) => {
   if (m.type === 'launch' && m.payload.settings?.sound === false) Sfx.setMuted(true);
