@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { APRON, AURA, HAT, TOP, type ChefLook } from './chef-look';
 import { C, mesh, toon } from './materials';
 import { clear } from './food';
 
@@ -40,12 +41,16 @@ export class Chef {
   private shakeT = 0;
   private blinkIn = 2;
   private busyT = 0;
+  private readonly wearables: { coat: THREE.Mesh[]; apron: THREE.Mesh; hat: THREE.Group; hatParts: THREE.Mesh[]; sidePuffs: THREE.Mesh[]; aura: THREE.Mesh };
+  private readonly playerRing: THREE.Mesh;
   speed = 4.2;
 
   constructor() {
     this.root.add(this.body);
 
+    const coatMeshes: THREE.Mesh[] = [];
     const coat = mesh(G('c1', () => new THREE.CapsuleGeometry(0.34, 0.28, 6, 16)), C.hat);
+    coatMeshes.push(coat);
     coat.position.y = 0.52;
     coat.scale.set(1, 1, 0.92);
     this.body.add(coat);
@@ -63,6 +68,7 @@ export class Chef {
       const a = new THREE.Group();
       a.position.set(x, 0.66, 0.05);
       const hand = mesh(G('c4', () => new THREE.SphereGeometry(0.1, 12, 8)), C.hat, { outline: 0.02 });
+      coatMeshes.push(hand);
       hand.position.set(0, -0.12, 0.08);
       a.add(hand);
       this.body.add(a);
@@ -104,6 +110,8 @@ export class Chef {
     const band = mesh(G('c11', () => new THREE.CylinderGeometry(0.33, 0.35, 0.2, 20)), C.hat);
     band.position.y = 0.05;
     hat.add(band);
+    const hatParts: THREE.Mesh[] = [band];
+    const sidePuffs: THREE.Mesh[] = [];
     const puffs: [number, number, number, number][] = [
       [0, 0.33, 0, 0.27],
       [-0.2, 0.26, 0.06, 0.2],
@@ -115,6 +123,8 @@ export class Chef {
       const p = mesh(G('c12', () => new THREE.SphereGeometry(r, 16, 12)), C.hat, { outline: 0.02 });
       p.position.set(x, y, z);
       hat.add(p);
+      hatParts.push(p);
+      if (x !== 0 || z !== 0) sidePuffs.push(p);
     }
     this.head.add(hat);
 
@@ -125,7 +135,33 @@ export class Chef {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.012;
     this.root.add(shadow);
+    // The outfit's aura: a soft coloured ring on the floor (hidden for "none").
+    const aura = new THREE.Mesh(G('c14', () => new THREE.RingGeometry(0.44, 0.62, 32)), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
+    aura.rotation.x = -Math.PI / 2;
+    aura.position.y = 0.014;
+    aura.visible = false;
+    this.root.add(aura);
+    // Co-op: the player's colour as a bright ring drawn over everything, so a cook behind a counter
+    // or among three others is still easy to find (hidden in solo play).
+    this.playerRing = new THREE.Mesh(G('c15', () => new THREE.RingGeometry(0.62, 0.76, 36)), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, opacity: 0.95 }));
+    this.playerRing.rotation.x = -Math.PI / 2;
+    this.playerRing.position.y = 0.02;
+    this.playerRing.renderOrder = 10;
+    this.playerRing.visible = false;
+    this.root.add(this.playerRing);
+    this.wearables = { coat: coatMeshes, apron, hat, hatParts, sidePuffs, aura };
     this.root.scale.setScalar(1.02);
+  }
+
+  /** Shows the co-op player's colour ring, or hides it (null). */
+  setPlayerColor(color: number | null): void {
+    this.playerRing.visible = color !== null;
+    if (color !== null) (this.playerRing.material as THREE.MeshBasicMaterial).color.setHex(color);
+  }
+
+  /** Where the chef is walking to, or null when standing. */
+  get goal(): THREE.Vector3 | null {
+    return this.target;
   }
 
   get isWalking(): boolean {
@@ -141,6 +177,35 @@ export class Chef {
     this.target = p.clone();
     this.target.y = 0;
     this.onArrive = then;
+  }
+
+  /**
+   * Dresses the chef in a Recipely outfit (top, apron, hat, aura). Unknown or missing items keep
+   * the default chef; "none" removes the hat, apron or aura.
+   */
+  wear(look: ChefLook): void {
+    const w = this.wearables;
+    // Materials are shared (cached by colour), so a chef gets its own copy before it is tinted —
+    // otherwise one player's hat would repaint every chef and every white plate in the diner.
+    const tint = (m: THREE.Mesh, color: number): void => {
+      if (m.userData['ownMaterial'] !== true) {
+        m.material = (m.material as THREE.Material).clone();
+        m.userData['ownMaterial'] = true;
+      }
+      (m.material as THREE.MeshToonMaterial).color.setHex(color);
+    };
+    const top = TOP[look.top ?? 'jacket'] ?? C.hat;
+    for (const m of w.coat) tint(m, top);
+    w.apron.visible = look.apron !== 'none';
+    tint(w.apron, look.apron === undefined ? C.apricot : (APRON[look.apron] ?? C.apricot));
+    w.hat.visible = look.hat !== 'none';
+    const hat = HAT[look.hat ?? 'toque'] ?? C.hat;
+    for (const m of w.hatParts) tint(m, hat);
+    const tall = look.hat === undefined || look.hat === 'toque';
+    for (const m of w.sidePuffs) m.visible = tall;
+    const aura = look.aura === undefined ? undefined : AURA[look.aura];
+    w.aura.visible = aura !== undefined;
+    if (aura !== undefined) (w.aura.material as THREE.MeshBasicMaterial).color.setHex(aura);
   }
 
   /** Holds an object in front of the chest (or nothing). */

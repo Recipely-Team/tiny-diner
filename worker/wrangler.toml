@@ -1,0 +1,18 @@
+name = "tiny-diner-rooms"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Served on recipely.net: Turkish carriers block *.pages.dev (and may block *.workers.dev).
+routes = [{ pattern = "tiny-diner-rooms.recipely.net", custom_domain = true }]
+
+[vars]
+ALLOWED_ORIGIN = "https://tiny-diner.recipely.net,https://recipely-tiny-diner.pages.dev"
+
+# One Durable Object per co-op room. SQLite-backed (the only kind on Workers Free).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "DinerRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DinerRoom"]

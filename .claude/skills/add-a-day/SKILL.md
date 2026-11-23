@@ -10,4 +10,6 @@ description: Adding or changing a Tiny Diner day, dish, station or upgrade — w
 - **Balance**: goals are set so one star is reachable on a first try, three stars need tips and no burnt patties. Earlier tuning moved goals 50/100/130 → 130/240/330 across days 1–5; keep the curve smooth.
 - **Tests**: `npx vitest run` — add a rules test for every new recipe and day (plates complete, pay and tips, goals ordered).
 - **Check it plays**: a headless landscape run (844×390) that serves at least one guest of the new dish; then deploy with the `recipely-host` skill.
+- **Decor** lives in `src/world/decor.ts` (id, name, price, `build()` at a fixed spot); bought ids are saved under `tiny-diner-decor`; `placeDecor()` merges it (`mergeStatic`) and re-bakes shadows. Keep new pieces to a few meshes, or instanced.
+- **VIP guests**: `DayConfig.vip` is the chance per guest; `VIP_PATIENCE` and double pay are in `rules.ts`.
 - Copy in the game is English; the Recipely catalogue row carries the game's name and blurb in 14 languages.

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { CLOCK, COIN, ICON, STAR } from './icons';
 import type { Ing, Recipe } from '../game/rules';
 
@@ -30,6 +31,7 @@ export class Hud {
   private readonly hintEl = el('div', 'hint');
   private readonly arrow = el('div', 'arrow', '▼');
   readonly pauseBtn = el('button', 'pause-btn', '<span>II</span>');
+  private readonly netEl = el('div', 'net');
   private readonly bubbles = new Map<string, HTMLElement>();
   private card: HTMLElement | null = null;
 
@@ -59,7 +61,7 @@ export class Hud {
   }
 
   setDay(n: number): void {
-    this.dayEl.textContent = `Day ${n}`;
+    this.dayEl.textContent = t('hud.day', { n });
   }
 
   setClock(sec: number): void {
@@ -99,6 +101,7 @@ export class Hud {
       this.layer.append(b);
       this.bubbles.set(id, b);
     }
+    if (b.className !== `bubble ${cls}`) b.className = `bubble ${cls}`;
     if (b.dataset['html'] !== html) {
       b.dataset['html'] = html;
       b.innerHTML = html;
@@ -121,7 +124,7 @@ export class Hud {
     const icons = r.needs.map((n) => `<i class="ing">${ICON[n]}</i>`).join('');
     const p = Math.round(patience * 20) / 20;
     const color = p > 0.5 ? '#7cc96a' : p > 0.25 ? '#ffc93c' : '#e85d4a';
-    return `<div class="oname">${r.name}</div><div class="oings">${icons}</div><div class="pat"><div style="width:${p * 100}%;background:${color}"></div></div>`;
+    return `<div class="oname">${t(`recipe.${r.id}`)}</div><div class="oings">${icons}</div><div class="pat"><div style="width:${p * 100}%;background:${color}"></div></div>`;
   }
 
   ringHtml(frac: number, kind: 'cook' | 'done' | 'burn' | 'chop'): string {
@@ -142,6 +145,13 @@ export class Hud {
     f.style.top = `${y}px`;
     this.root.append(f);
     setTimeout(() => f.remove(), 1200);
+  }
+
+  /** A connection notice at the top ("Reconnecting…"); null hides it. */
+  net(text: string | null): void {
+    if (this.netEl.parentElement === null) this.root.append(this.netEl);
+    this.netEl.style.display = text === null ? 'none' : 'block';
+    if (text !== null) this.netEl.textContent = text;
   }
 
   hint(text: string | null): void {

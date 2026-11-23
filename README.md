@@ -29,7 +29,7 @@ and serve every guest before their patience runs out.
 <td width="33%" valign="top">
 
 **👆 Tap to cook**<br/>
-Tap a crate, the grill, the board, a plate, a guest or their order bubble. The chef walks there and does the job. Played in landscape.
+Tap a crate, the grill, the board, a plate, a guest or their order bubble. Quick taps line up (numbered markers) and the chef works through them. Played in landscape.
 
 </td>
 <td width="33%" valign="top">
@@ -40,8 +40,8 @@ A patty turns brown in four seconds and burns if you forget it. The ring over th
 </td>
 <td width="33%" valign="top">
 
-**⭐ Five story days**<br/>
-The little diner grows: cheese on day two, a garden salad on day three, the Deluxe for a visiting critic, then a full house.
+**⭐ Ten story days**<br/>
+The little diner grows: cheese, garden salads, the Deluxe, a full house — then VIP guests with gold crowns who pay double, picnic season, veggie week, the lunch rush and a grand reopening.
 
 </td>
 </tr>
@@ -56,9 +56,23 @@ The little diner grows: cheese on day two, a garden salad on day three, the Delu
 | Garden Salad | chopped lettuce · chopped tomato |
 | Veggie Bun | bun · chopped lettuce · chopped tomato |
 | Deluxe Burger | bun · grilled patty · cheese · chopped lettuce · chopped tomato |
+| Tomato Bun | bun · chopped tomato |
+| Cheese Salad | cheese · chopped lettuce · chopped tomato |
+| Garden Melt | bun · cheese · chopped lettuce · chopped tomato |
+| Classic Burger | bun · grilled patty · chopped lettuce · chopped tomato |
 
-Fast service earns a tip of up to 60 %. Each day has three coin goals for one, two and three stars.
+Fast service earns a tip of up to 60 %; a VIP (gold crown) pays double but waits less. Each day has three coin goals for one, two and three stars.
 Day 1 has a guide arrow that always points at the next useful tap.
+
+Saved coins buy **upgrades** (faster shoes, a hotter grill, cozy music, a tip jar) and **decor** that
+appears in your diner: a big monstera, a spoon clock, string lights, a round rug, a neon OPEN sign and
+window flowers. Your chef wears your Recipely outfit.
+
+## Languages and difficulty
+
+- **14 languages**, the same as the Recipely app (English, Turkish, Spanish, Portuguese, French, German, Italian, Russian, Indonesian, Arabic, Hindi, Chinese, Japanese, Korean). The game uses the app's language from the launch message, or the browser's outside the app. Text lives in `src/i18n/locales/`; `tests/i18n.test.ts` fails if a language misses a key or a placeholder.
+- **Easy, Normal and Hard** on the title screen (saved on the device; in co-op the host's mode counts). Easy gives guests 60 % more patience, sends them 35 % slower and lowers the coin goals by 30 %; Hard is the other way round (`DIFFICULTY` in `src/game/rules.ts`).
+- On phones in landscape, order bubbles are compact (icons only) so they never cover the counter or other guests, and guests sit spread along the counter by a little café terrace.
 
 ## How it is built
 
@@ -88,12 +102,25 @@ embedded frame on the web) at `recipely-tiny-diner.pages.dev`. Guests play too; 
 arrive with a short Recipely game token. A deploy here reaches every installed app on its next open —
 no app release.
 
+## Play together
+
+Up to four chefs in one diner. **Play together → Open a room** gives a four-letter code; friends
+join with it. The host's game runs the day and sends its state a few times a second; everyone
+else's taps go to the host and their chef does the job. Each chef wears its player's name and
+their own Recipely outfit (hat, top, apron, aura).
+
+The room is a tiny Cloudflare Worker with one Durable Object per room ([`worker/`](worker)):
+it only routes messages, caps each player's rate, and ends the room when the host leaves.
+Research and budget: [`docs/research/multiplayer.md`](docs/research/multiplayer.md).
+
+```bash
+cd worker && npm install && npm run dev   # rooms at http://localhost:8788
+node test/room-live.mjs                   # 13 end-to-end checks against it
+```
+
 ## Next
 
-- **Online co-op**: two to four chefs in one diner, joined by a room code, on a Cloudflare Durable
-  Object — see [`docs/research/multiplayer.md`](docs/research/multiplayer.md).
-- **Your diner**: decor and upgrades between days; the player's Recipely chef outfit in 3D.
-- **More days**: days 6–15 with new dishes and stations.
+- **More days**: days 11–15 with new ingredients and stations (after the design pass).
 
 ## License
 

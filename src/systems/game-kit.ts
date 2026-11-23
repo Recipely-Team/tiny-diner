@@ -12,6 +12,8 @@ export interface LaunchPayload {
   readonly sessionId: string;
   readonly locale: string;
   readonly chef?: unknown;
+  /** The signed-in Recipely user's display name (null for a guest), shown to co-op friends. */
+  readonly player?: { readonly name?: string | null };
   readonly settings?: { readonly sound?: boolean; readonly reducedMotion?: boolean; readonly haptics?: boolean };
 }
 

@@ -32,12 +32,25 @@
       .oings { display: flex; gap: 2px; justify-content: center; }
       .oings .ing { width: 26px; height: 26px; display: block; }
       .oings.small .ing { width: 20px; height: 20px; }
+      .bubble.pname { padding: 0 8px; border-radius: 999px; background: rgba(255,246,234,.92); border: 2px solid var(--ink); font: 800 12px/18px var(--font); white-space: nowrap; }
+      .bubble.pname { color: #fff; } .bubble.pname.p0 { background: #ff7a45; } .bubble.pname.p1 { background: #3d9bff; } .bubble.pname.p2 { background: #3fbf62; } .bubble.pname.p3 { background: #b26bff; } .bubble.pname.me { font-size: 14px; box-shadow: 0 0 0 2px #fff, 0 2px 0 2px var(--ink); }
+      .field { pointer-events: auto; font: 800 18px var(--font); color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 12px; width: min(240px, 80%); text-align: center; }
+      .field.code { letter-spacing: 6px; text-transform: uppercase; width: 140px; }
+      .roomcode { letter-spacing: 4px; color: var(--orange); }
+      .roster { list-style: none; padding: 0; margin: 6px 0; font-weight: 800; }
+      .roster small { opacity: .6; }
+      .bubble.order.vip { border-color: #c98a12; box-shadow: 0 0 0 3px #ffc94a, 0 4px 0 rgba(74,46,34,.22); }
+      .bubble.order.vip::before { content: "VIP ×2"; position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #ffc94a; color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font: 800 10px/14px var(--font); padding: 0 6px; white-space: nowrap; }
+      .bubble.qmark { width: 26px; height: 26px; border-radius: 50%; background: var(--orange); color: #fff; border: 3px solid var(--ink); font: 800 15px/20px var(--font); text-align: center; box-shadow: 0 3px 0 rgba(74,46,34,.3); animation: qpop .18s ease-out; }
+      @keyframes qpop { from { scale: .4; } to { scale: 1; } }
+      @media (prefers-reduced-motion: reduce) { .bubble.qmark { animation: none; } }
       .bubble.plate { background: rgba(255,246,234,.92); border: 2px solid var(--ink); border-radius: 12px; padding: 2px 4px; }
       .bubble.plate:empty { display: none; }
       .pat { height: 6px; background: rgba(74,46,34,.15); border-radius: 4px; margin-top: 3px; overflow: hidden; }
       .pat div { height: 100%; transition: width .3s; }
       .ring { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; }
       .ring span { width: 22px; height: 22px; border-radius: 50%; background: var(--cream); display: grid; place-items: center; font-weight: 800; font-size: 15px; line-height: 1; }
+      .net { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); background: #b4532a; color: #fff; font-weight: 700; font-size: 16px; padding: 6px 14px; border-radius: 14px; max-width: min(80vw, 420px); text-align: center; display: none; z-index: 30; pointer-events: none; }
       .hint { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; padding: 8px 16px; border-radius: 14px; max-width: min(92vw, 520px); text-align: center; display: none; }
       .arrow { position: absolute; left: 0; top: 0; color: var(--orange); font-size: 34px; text-shadow: 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink); display: none; animation: bob .6s infinite alternate ease-in-out; }
       .float { position: absolute; transform: translate(-50%, -50%); font-weight: 800; font-size: 26px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink); animation: rise 1.2s ease-out forwards; white-space: nowrap; }
@@ -45,9 +58,11 @@
       .float.big { font-size: 32px; color: #ffd96b; }
       .float.streak { font-size: 24px; color: #ff9cc6; }
       .wallet { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 20px; } .wallet i { width: 22px; height: 22px; display: inline-block; }
-      .shop { display: grid; gap: 8px; margin: 8px 0; text-align: left; } .up { display: flex; gap: 10px; align-items: center; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 10px; } .up b { display: block; font-size: 17px; } .up span { font-size: 13px; opacity: .8; } .up .btn { min-width: 0; font-size: 16px; padding: 4px 12px 0; margin-left: auto; white-space: nowrap; } .up .btn[disabled] { background: #c9bfb3; box-shadow: none; } .up.owned { background: #e9f7e3; } .up > span:last-child { margin-left: auto; font-weight: 800; color: #3e9b3a; white-space: nowrap; }
+      .shop-h { margin: 10px 0 0; font-size: 18px; text-align: left; } .shop { display: grid; gap: 8px; margin: 8px 0; text-align: left; } .up { display: flex; gap: 10px; align-items: center; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 6px 10px; } .up b { display: block; font-size: 17px; } .up span { font-size: 13px; opacity: .8; } .up .btn { min-width: 0; font-size: 16px; padding: 4px 12px 0; margin-left: auto; white-space: nowrap; } .up .btn[disabled] { background: #c9bfb3; box-shadow: none; } .up.owned { background: #e9f7e3; } .up > span:last-child { margin-left: auto; font-weight: 800; color: #3e9b3a; white-space: nowrap; }
       .card-wrap { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(43,29,23,.32); pointer-events: auto; padding: 16px; }
       .card { background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 rgba(74,46,34,.3); padding: 20px 24px; width: min(420px, 92vw); text-align: center; animation: cardin .35s cubic-bezier(.3,1.4,.6,1); max-height: 92vh; overflow: auto; }
+      /* Phones: the card scrolls by finger (the page itself has touch-action: none) and its last button row stays pinned in view. */
+      .card { box-sizing: border-box; max-width: 100%; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; } .card .btns.pin { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 8px 0 14px; background: var(--cream); z-index: 2; }
       .card h1 { margin: 0; font-size: 44px; line-height: 1; color: var(--orange); text-shadow: 0 3px 0 var(--ink); -webkit-text-stroke: 1.5px var(--ink); }
       .card h2 { margin: 4px 0 2px; font-size: 28px; line-height: 1.1; }
       .card p { margin: 6px 0 12px; font-size: 17px; line-height: 1.35; }
@@ -56,6 +71,7 @@
       .btn { pointer-events: auto; font: 800 22px var(--font); color: #fff; background: var(--orange); border: 3px solid var(--ink); border-radius: 999px; padding: 6px 22px 2px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; min-width: 120px; }
       .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
       .btn.green { background: #6fc25c; } .btn.blue { background: #6f9fd1; }
+      .modes { display: flex; gap: 6px; justify-content: center; margin: 8px 0 0; } .modeb { pointer-events: auto; font: 800 15px var(--font); border: 3px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); padding: 2px 14px 0; cursor: pointer; } .modeb.sel { background: var(--orange); color: #fff; }
       .days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 4px; }
       .dayb { pointer-events: auto; font: 800 18px var(--font); border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); padding: 4px 0 0; cursor: pointer; }
       .dayb small { display: block; font-size: 11px; line-height: 14px; color: #e0a320; }
@@ -68,6 +84,10 @@
       .menu-item { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 2px 8px; font-size: 13px; font-weight: 700; }
       .menu-item .oings .ing { width: 18px; height: 18px; }
       @media (max-height: 520px) { .pill { font-size: 16px; line-height: 24px; padding: 1px 9px 0; border-width: 2.5px; } .pill i { width: 19px; height: 19px; } .pause-btn { width: 36px; height: 36px; } .hint { font-size: 14px; padding: 5px 12px; } .card { padding: 12px 18px; } .card h1 { font-size: 34px; } .card p { margin: 4px 0 8px; font-size: 15px; } }
+      /* Phones in landscape: compact order bubbles — the icons say the order, so the name goes, and
+         small bubbles no longer cover the counter, plates and other guests. */
+      @media (max-height: 520px) { .bubble.order { padding: 2px 5px 3px; min-width: 0; border-width: 2px; border-radius: 12px; box-shadow: 0 2px 0 rgba(74,46,34,.22); } .bubble.order .oname { display: none; } .bubble.order .oings .ing { width: 18px; height: 18px; } .bubble.order .pat { height: 4px; margin-top: 2px; } .bubble.order::after { width: 9px; height: 9px; bottom: -6px; border-width: 2px; } .bubble.order.vip::before { top: -11px; font-size: 9px; line-height: 11px; padding: 0 4px; } .bubble.pname { font-size: 10px; line-height: 14px; padding: 0 6px; border-width: 1.5px; } .bubble.qmark { width: 20px; height: 20px; font-size: 12px; line-height: 15px; border-width: 2px; } }
+      @media (max-height: 520px) and (orientation: landscape) { .card { width: min(600px, 92vw); } .shop { grid-template-columns: 1fr 1fr; gap: 6px; } .up { padding: 4px 8px; } .up b { font-size: 15px; } .up span { font-size: 12px; } .card .btns.pin { bottom: -12px; margin-bottom: -12px; padding: 6px 0 8px; } .days { grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 6px 0 2px; } .dayb { font-size: 15px; padding: 2px 0 0; border-radius: 10px; } .dayb small { font-size: 9px; } .card .btns { margin-top: 6px; } .card .btns + .btns { margin-top: 4px; } }
       @keyframes pop { 0% { transform: translate(-50%,-50%) scale(0); } 70% { transform: translate(-50%,-50%) scale(1.3); } 100% { transform: translate(-50%,-50%) scale(1); } }
       .bigstar { animation-name: popc; } @keyframes popc { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
       @keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -60px; } }

@@ -247,8 +247,40 @@ export const buildKitchen = (): Kitchen => {
   const service = counter(0.8, 6.4);
   service.position.set(4.0, 0, -0.1);
   root.add(service);
-  const seats = [-1.9, 0.0, 1.9].map((z) => ({ spot: new THREE.Vector3(5.05, 0, z), approach: new THREE.Vector3(3.15, 0, z) }));
+  // Seats spread along the whole counter so guests (and their order bubbles) never crowd.
+  // Seats 3 and 4 are the café tables' outer chairs; only a 3–4 cook co-op day seats guests there.
+  const seats = [
+    ...[-2.6, 0.0, 2.6].map((z) => ({ spot: new THREE.Vector3(5.05, 0, z), approach: new THREE.Vector3(3.15, 0, z) })),
+    ...[-1.92, 1.92].map((z) => ({ spot: new THREE.Vector3(5.85, 0, z), approach: new THREE.Vector3(3.15, 0, z) })),
+  ];
 
-  const bounds = new THREE.Box3(new THREE.Vector3(-5.2, 0, -4.2), new THREE.Vector3(5.8, 2.4, 3.8));
+  // A café terrace on the street: round tables with chairs between the guest spots (no parasols —
+  // they hid guests and order bubbles).
+  for (const z of [-1.3, 1.3]) {
+    const t = new THREE.Group();
+    const top = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 20), 0xfff6ea, { outline: 0.02 });
+    top.position.y = 0.62;
+    const leg = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), C.woodDark, { outline: false });
+    leg.position.y = 0.31;
+    const foot = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 14), C.woodDark, { outline: 0.015 });
+    foot.position.y = 0.02;
+    t.add(top, leg, foot);
+    for (const dz of [-0.62, 0.62]) {
+      const seat = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 14), C.wallTrim, { outline: 0.015 });
+      seat.position.set(0, 0.4, dz);
+      const sl = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.4, 6), C.woodDark, { outline: false });
+      sl.position.set(0, 0.2, dz);
+      const back = mesh(new THREE.BoxGeometry(0.34, 0.32, 0.05), C.wallTrim, { outline: 0.015 });
+      back.position.set(0, 0.6, dz + Math.sign(dz) * 0.18);
+      t.add(seat, sl, back);
+    }
+    const flowers = mesh(new THREE.SphereGeometry(0.1, 10, 8), z < 0 ? 0xff8a3d : 0x7fcfae, { outline: 0.015 });
+    flowers.position.y = 0.72;
+    t.add(flowers);
+    t.position.set(5.85, 0, z);
+    root.add(t);
+  }
+
+  const bounds = new THREE.Box3(new THREE.Vector3(-5.2, 0, -4.2), new THREE.Vector3(6.3, 2.4, 3.8));
   return { root, stations, seats, bounds };
 };

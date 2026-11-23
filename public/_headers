@@ -1,6 +1,7 @@
-# Cloudflare Pages response headers. The game is self-contained: everything comes from this origin.
+# Cloudflare Pages response headers. The game is self-contained: everything comes from this origin,
+# except the co-op room server (tiny-diner-rooms Worker, https and wss) and the games API (saves).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://recipely.net https://*.recipely.net https://app-recipely.web.app https://app-recipely-dev.web.app http://localhost:*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' https://games-api.recipely.net https://tiny-diner-rooms.recipely.net wss://tiny-diner-rooms.recipely.net; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors https://recipely.net https://*.recipely.net https://app-recipely.web.app https://app-recipely-dev.web.app http://localhost:*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self)

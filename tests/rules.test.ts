@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, GRILL, RECIPES, UPGRADES, addToPlate, canAddToPlate, grillState, isReady, matches, modsFor, payFor, pickOrder, starsFor, streakBonus } from '../src/game/rules';
+import { DAYS, DIFFICULTY, GRILL, RECIPES, UPGRADES, VIP_PATIENCE, withDifficulty, addToPlate, canAddToPlate, grillState, isReady, matches, modsFor, payFor, pickOrder, starsFor, streakBonus } from '../src/game/rules';
+import { withPlayers, type DayConfig } from '../src/game/rules';
 
 describe('Tiny Diner rules', () => {
   it('grills a patty from raw to cooked to burnt', () => {
@@ -58,5 +59,63 @@ describe('Tiny Diner meta', () => {
 
   it('a streak pays from the second serve and caps', () => {
     expect([1, 2, 3, 5, 9].map(streakBonus)).toEqual([0, 3, 6, 12, 12]);
+  });
+
+  it('has ten days whose menus only use real recipes, with goals rising', () => {
+    expect(DAYS).toHaveLength(10);
+    for (const d of DAYS) {
+      for (const id of d.menu) expect(RECIPES[id], `${d.day}: ${id}`).toBeDefined();
+      expect(d.goals[0] < d.goals[1] && d.goals[1] < d.goals[2]).toBe(true);
+    }
+    for (let i = 1; i < DAYS.length; i++) expect(DAYS[i]!.goals[0]).toBeGreaterThanOrEqual(DAYS[i - 1]!.goals[0]);
+  });
+
+  it('every recipe can be plated (no ingredient twice, fits the stack)', () => {
+    for (const r of Object.values(RECIPES)) {
+      let plate: string[] = [];
+      for (const ing of r.needs) {
+        const it = { ing, state: ing === 'patty' ? 'cooked' : ing === 'lettuce' || ing === 'tomato' ? 'chopped' : 'raw' } as const;
+        expect(canAddToPlate(plate as never, it as never), `${r.id}: ${ing}`).toBe(true);
+        plate = addToPlate(plate as never, ing);
+      }
+      expect(matches(plate as never, r)).toBe(true);
+    }
+  });
+
+  it('a VIP pays double and waits less', () => {
+    const r = RECIPES['burger']!;
+    expect(payFor(r, 1, true).price).toBe(payFor(r, 1).price * 2);
+    expect(payFor(r, 1, true).tip).toBe(payFor(r, 1).tip * 2);
+    expect(VIP_PATIENCE).toBeLessThan(1);
+  });
+
+  it('easy gives more patience, slower guests and lower goals; hard the opposite; normal is unchanged', () => {
+    const d = DAYS[3]!;
+    const easy = withDifficulty(d, 'easy');
+    const hard = withDifficulty(d, 'hard');
+    expect(withDifficulty(d, 'normal')).toEqual(d);
+    expect(easy.patience).toBeGreaterThan(d.patience);
+    expect(easy.every).toBeGreaterThan(d.every);
+    expect(easy.goals[2]).toBeLessThan(d.goals[2]);
+    expect(hard.patience).toBeLessThan(d.patience);
+    expect(hard.goals[0]).toBeGreaterThan(d.goals[0]);
+    for (const mode of Object.keys(DIFFICULTY) as ('easy' | 'normal' | 'hard')[]) {
+      const g = withDifficulty(d, mode).goals;
+      expect(g[0] < g[1] && g[1] < g[2]).toBe(true);
+    }
+  });
+});
+
+describe('withPlayers', () => {
+  const day = DAYS[4] as DayConfig;
+  it('leaves a solo day unchanged', () => {
+    expect(withPlayers(day, 1)).toEqual(day);
+  });
+  it('keeps four cooks busy: faster guests, higher goals and the café tables open', () => {
+    const four = withPlayers(day, 4);
+    expect(four.every).toBeLessThan(day.every / 2);
+    expect(four.goals[0]).toBeGreaterThan(day.goals[0] * 2.5);
+    expect(four.seats).toBe(5);
+    expect(withPlayers(day, 2).seats).toBe(3);
   });
 });

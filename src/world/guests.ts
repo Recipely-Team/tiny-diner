@@ -39,12 +39,22 @@ export class Guest {
   private t = Math.random() * 10;
   private hopT = 0;
 
-  constructor(order: Recipe, patience: number, seat: number, spot: THREE.Vector3) {
+  /** Which body colour (index into the palette) — sent to co-op players so the guest matches. */
+  readonly colorIndex: number;
+  /** The host's number for this guest (co-op), so every player sees the same one. */
+  id = 0;
+
+  /** A VIP pays double and waits less; wears a small gold crown. */
+  readonly vip: boolean;
+
+  constructor(order: Recipe, patience: number, seat: number, spot: THREE.Vector3, colorIndex?: number, vip = false) {
+    this.vip = vip;
     this.order = order;
     this.patience = patience;
     this.seat = seat;
     this.target = spot.clone();
-    const color = BODY_COLORS[Math.floor(Math.random() * BODY_COLORS.length)] ?? 0x8fb8d9;
+    this.colorIndex = colorIndex ?? Math.floor(Math.random() * BODY_COLORS.length);
+    const color = BODY_COLORS[this.colorIndex] ?? 0x8fb8d9;
     const b = mesh(G('g1', () => new THREE.SphereGeometry(0.42, 22, 16)), color, { outline: 0.03 });
     b.scale.set(1, 1.08, 0.95);
     b.position.y = 0.48;
@@ -93,6 +103,19 @@ export class Guest {
       this.body.add(cap, brim);
     }
     this.root.add(this.body);
+    if (vip) {
+      const crown = new THREE.Group();
+      const ring = mesh(G('v1', () => new THREE.CylinderGeometry(0.17, 0.2, 0.12, 16, 1, true)), 0xffc94a, { outline: 0.015 });
+      crown.add(ring);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        const tip = mesh(G('v2', () => new THREE.ConeGeometry(0.045, 0.1, 8)), 0xffc94a, { outline: false });
+        tip.position.set(Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17);
+        crown.add(tip);
+      }
+      crown.position.y = 0.98;
+      this.body.add(crown);
+    }
     const shadow = new THREE.Mesh(G('g11', () => new THREE.CircleGeometry(0.38, 20)), SHADOW);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.012;

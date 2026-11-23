@@ -1,0 +1,18 @@
+{
+  "name": "tiny-diner-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8788",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy"
+  },
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
+    "typescript": "5.9",
+    "vitest": "^3.2.7",
+    "wrangler": "^3.114.17"
+  }
+}
