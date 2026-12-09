@@ -4,7 +4,8 @@ import * as THREE from 'three';
 // The composition root wires real infrastructure (Web Audio, postMessage); the simulation test needs none.
 vi.mock('@root/composition', () => ({ Sfx: new Proxy({}, { get: () => () => undefined }), GameKit: { haptic: () => undefined, isHosted: () => false } }));
 
-const { buildKitchen } = await import('@presentation/world/kitchen');
+const { buildKitchen, usePlace } = await import('@presentation/world/kitchen');
+const { PIZZA_DAYS } = await import('@domain/places');
 const { Diner } = await import('@presentation/game/diner');
 const { DAYS, RECIPES } = await import('@domain/rules');
 const { Guest } = await import('@presentation/world/guests');
@@ -44,6 +45,36 @@ describe('co-op mirror', () => {
       expect(mirror.cooks[i]?.chef.root.position.distanceTo(c.chef.root.position)).toBeLessThan(0.1);
     }
     expect(mirror.coins).toBe(host.coins);
+  });
+
+  it('mirrors the pizza place: a pizza baking in the oven, then baked in a cook\'s hands', () => {
+    const day = PIZZA_DAYS[0];
+    if (day === undefined) throw new Error('no pizza day 1');
+    const pizzaKitchen = (): ReturnType<typeof buildKitchen> => {
+      const k = buildKitchen();
+      usePlace(k, 'pizza');
+      return k;
+    };
+    const host = new Diner(new THREE.Scene(), pizzaKitchen(), day, events);
+    const mirror = new Diner(new THREE.Scene(), pizzaKitchen(), day, events);
+    mirror.mirror = true;
+    for (const station of ['plate-1', 'crate-dough', 'crate-cheese', 'oven-1']) host.tap({ station }, 0);
+    for (let step = 0; step < 16; step++) {
+      run(host, 0.5);
+      mirror.apply(host.snap());
+    }
+    expect(host.state.get('oven-1')?.plate).toEqual(['dough', 'cheese']);
+    expect(mirror.state.get('oven-1')?.plate).toEqual(['dough', 'cheese']);
+    expect(mirror.state.get('oven-1')?.bake).toBe(host.state.get('oven-1')?.bake);
+    expect(mirror.state.get('oven-1')?.grillT).toBeCloseTo(host.state.get('oven-1')?.grillT ?? -1, 0);
+    run(host, 4);
+    host.tap({ station: 'oven-1' }, 0);
+    run(host, 4);
+    mirror.apply(host.snap());
+    expect(host.cooks[0]?.hand).toMatchObject({ kind: 'plate', contents: ['dough', 'cheese'], bake: 'baked' });
+    expect(mirror.cooks[0]?.hand).toEqual(host.cooks[0]?.hand);
+    expect(mirror.state.get('oven-1')?.plate).toBeNull();
+    expect(mirror.state.get('oven-1')?.bake).toBeUndefined();
   });
 
   it('mirrors a team order: both dishes, and the one already served', () => {
