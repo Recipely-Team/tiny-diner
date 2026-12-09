@@ -5,7 +5,7 @@ import { ringOf, tickStation } from '@domain/kitchen/tick';
 import { nextStep } from '@domain/kitchen/guide';
 import { dishFor, pickTeamPair } from '@domain/kitchen/team-order';
 import { emptyStation, type StationInfo, type StationState } from '@domain/kitchen/station-state';
-import { OVEN, PLATE_MAX, RECIPES, STACK_ORDER, matches, type Ing } from '@domain/rules';
+import { OVEN, PLATE_MAX, RECIPES, STACK_ORDER, matches, takeFresh, type Ing, type Pantry } from '@domain/rules';
 import { PIZZA_DAYS, PIZZA_DAY_BASE, dayFor, placeOf, unlockedDay } from '@domain/places';
 
 const oven: StationInfo = { id: 'oven-1', kind: 'oven' };
@@ -121,6 +121,13 @@ describe('pizza place (pure domain)', () => {
     const pair = pickTeamPair(PIZZA_DAYS[2]!, () => 0);
     expect(pair?.map((r) => r.id)).toEqual(['margherita', 'funghi']);
     expect(pickTeamPair(PIZZA_DAYS[0]!, () => 0)).toBeNull();
+  });
+
+  it('the farm feeds the pizza place: dough from wheat, sauce from tomatoes', () => {
+    const stock: Pantry = { wheat: 1, tomato: 5 };
+    expect(takeFresh(RECIPES['margherita']!, stock)).toEqual({ wheat: 1, tomato: 1 });
+    expect(takeFresh(RECIPES['margherita']!, stock)).toEqual({ tomato: 1 });
+    expect(stock).toEqual({ wheat: 0, tomato: 3 });
   });
 
   it('pizza days are their own numbers, unlock on their own, and only serve oven recipes', () => {

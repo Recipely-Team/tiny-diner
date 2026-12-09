@@ -201,7 +201,8 @@ export const streakBonus = (streak: number): number => Math.min(4, Math.max(0, s
 export type Crop = 'lettuce' | 'tomato' | 'wheat' | 'strawberry' | 'pumpkin';
 export type Pantry = Partial<Record<Crop, number>>;
 /** Which crop a dish ingredient can come from (buns are baked from the farm's wheat). */
-export const CROP_FOR: Readonly<Partial<Record<Ing, Crop>>> = { lettuce: 'lettuce', tomato: 'tomato', bun: 'wheat' };
+/** Which farm crop an ingredient can come from: the pizza place's dough is wheat, its sauce tomatoes. */
+export const CROP_FOR: Readonly<Partial<Record<Ing, Crop>>> = { lettuce: 'lettuce', tomato: 'tomato', bun: 'wheat', dough: 'wheat', sauce: 'tomato' };
 /** Extra coins per fresh ingredient served — the same number the server pays (garden.ts FRESH_BONUS). */
 export const FRESH_BONUS = 4;
 
