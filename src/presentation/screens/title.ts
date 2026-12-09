@@ -3,7 +3,7 @@ import { GameKit, Progress, Sfx } from '@root/composition';
 import { t as tx } from '@presentation/i18n';
 import { titleChef } from '@presentation/app/chefs';
 import { readBest, showShop, walletHtml } from '@presentation/app/farm';
-import { cam, camera, focusOn, garden, hud, scene, setCameraMode, toScreen, train, yard } from '@presentation/app/stage';
+import { cam, camera, focusOn, garden, hud, scene, setCameraMode, showPizzaOpen, toScreen, train, yard } from '@presentation/app/stage';
 import { leaveInside, showInside } from '@presentation/screens/inside';
 import { walk } from '@presentation/screens/walk';
 import { S, isGuest } from '@presentation/app/state';
@@ -11,7 +11,7 @@ import { showLobby, showTogether } from '@presentation/screens/coop';
 import { buyBed, tapPlot } from '@presentation/screens/garden';
 import { tipsIn } from '@domain/tips';
 import { showQuickSay } from '@presentation/game/quick-say';
-import { CROP_ICON, ICON, MENU_ICON } from '@presentation/ui/icons';
+import { CROP_ICON, FLAME, ICON, MENU_ICON } from '@presentation/ui/icons';
 import type { PlaceId } from '@presentation/world/yard';
 import { PIZZA_PLACE, type Place } from '@domain/places';
 
@@ -32,7 +32,7 @@ const LABEL: Readonly<Record<PlaceId, () => { icon: string; text: string }>> = {
   diner: () => ({ icon: ICON.bun, text: tx('place.burger') }),
   shop: () => ({ icon: MENU_ICON.shop, text: tx('market.title') }),
   mail: () => ({ icon: MENU_ICON.together, text: tx('btn.together') }),
-  pizza: () => ({ icon: ICON.cheese, text: tx('place.pizza') }),
+  pizza: () => ({ icon: FLAME, text: tx('place.pizza') }),
   farm: () => ({ icon: MENU_ICON.garden, text: tx('place.farm') }),
   station: () => ({ icon: MENU_ICON.train, text: tx('place.station') }),
 };
@@ -226,6 +226,7 @@ export const showPlaces = (): void => {
 
 /** The yard: the chef outside the burger place, every place labelled; a bar with savings, tips and Places. */
 export const showTitle = (): void => {
+  showPizzaOpen(Progress.get().owned.includes(PIZZA_PLACE.id));
   // A day's bubbles (cooking rings, plates, orders) never outlive it; the yard draws its own each frame.
   hud.clearBubbles();
   hud.showPlaying(false);

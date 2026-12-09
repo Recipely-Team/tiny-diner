@@ -6,7 +6,7 @@ import { Hud } from '@presentation/ui/hud';
 import { GardenView } from '@presentation/world/garden';
 import { TipsJar } from '@presentation/world/tips-jar';
 import { buildYard } from '@presentation/world/yard';
-import { buildPizzaLot } from '@presentation/world/pizza-lot';
+import { buildPizzaLot, setPizzaOpen } from '@presentation/world/pizza-lot';
 import { buildTown } from '@presentation/world/town';
 import { buildLandscape } from '@presentation/world/landscape';
 import { HAZE, resizeTown, skyTexture, snap, townCamera } from '@presentation/app/town-camera';
@@ -80,6 +80,8 @@ kitchen.root.add(yard.root, yard.hits);
 const pizzaLot = buildPizzaLot();
 mergeStatic(pizzaLot);
 kitchen.root.add(pizzaLot);
+/** The pizza place's front: lanterns and a painted menu once bought, planks on the door before. */
+export const showPizzaOpen = (open: boolean): void => setPizzaOpen(pizzaLot, open);
 /** The town around it all: grass, the main street, the farm, the market square, trees (never moves). */
 const town = buildTown();
 mergeStatic(town);

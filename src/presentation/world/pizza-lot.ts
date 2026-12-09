@@ -147,6 +147,64 @@ export const buildPizzaLot = (): THREE.Group => {
   const board = box(0.9, 0.55, 0.06, C.cheese, 0.02);
   board.position.set(PIZZA.board.x, 0.95, PIZZA.board.z + 0.06);
   g.add(easel, board);
+  g.add(openLook(cx, front), closedLook(cx, front));
   g.userData['prop'] = 'pizza place';
   return g;
+};
+
+/**
+ * Once bought (`setPizzaOpen`): warm lanterns by the door and a pizza painted on the menu board.
+ * Kept out of the static merge (`dynamic`) so it can be switched on.
+ */
+const openLook = (cx: number, front: number): THREE.Group => {
+  const o = new THREE.Group();
+  o.name = 'pizza-open';
+  o.userData['dynamic'] = true;
+  o.visible = false;
+  for (const dx of [-0.78, 0.78]) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+    lamp.position.set(cx + dx, 1.75, front + 0.3);
+    const cap = mesh(new THREE.ConeGeometry(0.19, 0.16, 12), C.frame, { outline: 0.012 });
+    cap.position.set(cx + dx, 1.96, front + 0.3);
+    const arm = box(0.05, 0.05, 0.3, C.frame, false);
+    arm.position.set(cx + dx, 2.04, front + 0.16);
+    o.add(lamp, cap, arm);
+  }
+  const at = PIZZA.board;
+  const pie = mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.02, 20), C.crust, { outline: 0.008 });
+  pie.rotation.x = Math.PI / 2;
+  pie.position.set(at.x, 0.95, at.z + 0.1);
+  const sauce = mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.02, 20), C.red, { outline: false });
+  sauce.rotation.x = Math.PI / 2;
+  sauce.position.set(at.x, 0.95, at.z + 0.11);
+  o.add(pie, sauce);
+  for (const [dx, dy] of [[-0.06, 0.05], [0.07, 0.03], [0, -0.07], [0.06, -0.06]] as const) {
+    const dot = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), C.cheese, { outline: false });
+    dot.rotation.x = Math.PI / 2;
+    dot.position.set(at.x + dx, 0.95 + dy, at.z + 0.12);
+    o.add(dot);
+  }
+  return o;
+};
+
+/** Before it is bought: two planks across the door (it is for sale, not broken). */
+const closedLook = (cx: number, front: number): THREE.Group => {
+  const c = new THREE.Group();
+  c.name = 'pizza-closed';
+  c.userData['dynamic'] = true;
+  for (const r of [0.5, -0.5]) {
+    const plank = box(1.2, 0.16, 0.05, C.trim, 0.012);
+    plank.position.set(cx, 1.05, front + 0.14);
+    plank.rotation.z = r;
+    c.add(plank);
+  }
+  return c;
+};
+
+/** Shows the pizza place open (bought) or still for sale. */
+export const setPizzaOpen = (lot: THREE.Object3D, open: boolean): void => {
+  const o = lot.getObjectByName('pizza-open');
+  const c = lot.getObjectByName('pizza-closed');
+  if (o !== undefined) o.visible = open;
+  if (c !== undefined) c.visible = !open;
 };
