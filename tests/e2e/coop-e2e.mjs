@@ -1,5 +1,7 @@
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 const URL = process.env.URL ?? 'http://localhost:5191/';
+// Screenshots go to the folder given as the first argument (default /tmp), never to one named 'undefined'.
+const OUT = process.argv[2] ?? '/tmp';
 const out = [];
 const check = (l, ok) => out.push(`${ok ? 'PASS' : 'FAIL'} ${l}`);
 
@@ -91,7 +93,7 @@ await B.page.evaluate(() => window.__progressApi.update((p) => ({ ...p, wallet: 
 await B.page.waitForTimeout(3000);
 const after = (await B.page.evaluate(() => window.__progress())).wallet;
 check(`reward paid by the server and a faked wallet corrected (${before} → ${after})`, after === before + 50);
-await A.page.screenshot({ path: process.argv[2] + '/host.png' });
-await B.page.screenshot({ path: process.argv[2] + '/visitor.png' });
+await A.page.screenshot({ path: `${OUT}/host.png` });
+await B.page.screenshot({ path: `${OUT}/visitor.png` });
 await browser.close();
 console.log(out.join('\n'));
