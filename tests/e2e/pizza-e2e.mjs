@@ -14,6 +14,13 @@ await p.goto(process.env.URL ?? 'http://localhost:5191/');
 await p.waitForSelector('[data-town], [data-places]', { timeout: 60000 });
 await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: Math.max(x.wallet, 1000), owned: x.owned.filter((id) => id !== 'pizza-place') })));
 
+// The burger place's menu keeps the next unlock in sight: the pizza place and what it still costs.
+await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: 230 })));
+await p.click('[data-places]');
+await p.click('[data-place="diner"]');
+await p.waitForSelector('[data-switch]');
+check(`the burger menu counts down to the pizza place (${await p.textContent('[data-switch]')})`, /120/.test(await p.textContent('[data-switch]')));
+await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: 1000 })));
 // The Places menu reaches the pizza place; not owned yet, it sells itself.
 await p.click('[data-places]');
 await p.click('[data-place="pizza"]');
@@ -29,6 +36,24 @@ check('five pizza days, the first one open', (await p.$$('.dayb')).length === 5 
 check('the kitchen shows the pizza set', await p.evaluate(() => window.__kitchen.place === 'pizza' && window.__kitchen.stations.some((s) => s.id === 'oven-1')));
 await p.waitForTimeout(800);
 await p.screenshot({ path: OUT + '/pizza-2-inside.png' });
+await p.click('[data-switch]');
+await p.waitForTimeout(300);
+check('the chip switches to the burger place', await p.evaluate(() => window.__kitchen.place === 'burger') && (await p.textContent('.inside-card h1')) === 'Tiny Diner');
+await p.click('[data-switch]');
+await p.waitForTimeout(300);
+check('…and back to the pizza place', await p.evaluate(() => window.__kitchen.place === 'pizza'));
+await p.setViewportSize({ width: 390, height: 844 });
+await p.waitForTimeout(800);
+await p.screenshot({ path: OUT + '/pizza-2b-portrait.png' });
+// Turned with the menu open, the kitchen is framed again above the card (not left of a stale side panel).
+const framed = await p.evaluate(() => {
+  const at = window.__toScreen(new window.__THREE.Vector3(0, 0, 0));
+  const top = document.querySelector('.inside-card').getBoundingClientRect().top;
+  return { x: Math.round(at.x), y: Math.round(at.y), top: Math.round(top) };
+});
+check(`turned to portrait, the kitchen stays in view above the menu (${JSON.stringify(framed)})`, framed.x > 60 && framed.x < 330 && framed.y > 0 && framed.y < framed.top);
+await p.setViewportSize({ width: 844, height: 390 });
+await p.waitForTimeout(500);
 
 await p.click('[data-go]');
 await p.waitForSelector('[data-go]');

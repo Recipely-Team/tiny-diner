@@ -47,7 +47,7 @@ const enter = (place: Place): void => {
  * The pizza place: open when the player owns it; otherwise a card that sells it for coins from the
  * shared wallet (an `owned` id, like an upgrade — the save may only spend coins).
  */
-const showPizzaPlace = (): void => {
+export const showPizzaPlace = (): void => {
   if (Progress.get().owned.includes(PIZZA_PLACE.id)) return enter('pizza');
   leaveWorld();
   const can = Progress.get().wallet >= PIZZA_PLACE.cost;
