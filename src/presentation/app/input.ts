@@ -10,7 +10,6 @@ import { S } from '@presentation/app/state';
 /** Input: a tap on the 3D room → station or guest; a tap on an order bubble or cooking ring. */
 export const bindInput = (): void => {
   const ray = new THREE.Raycaster();
-  const hits = kitchen.stations.map((s) => s.hit);
   // The garden answers a whole tap (click), not the finger going down: opening the picker on
   // pointerdown let the finger's release "click" a crop tile under it — one tap planted (2026-11-24).
   // In the town a sideways drag turns the view round the chef, the wheel zooms; a drag never counts as a tap.
@@ -115,7 +114,8 @@ export const bindInput = (): void => {
       const seat = diner.guests.findIndex((g) => g?.root === o);
       if (seat >= 0) return act({ seat });
     }
-    const sh = ray.intersectObjects(hits, false)[0];
+    // The open restaurant's stations only (`usePlace` swaps the list; hidden sets still take rays).
+    const sh = ray.intersectObjects(kitchen.stations.map((s) => s.hit), false)[0];
     if (sh !== undefined) return act({ station: sh.object.userData['station'] as string });
     // Tapping the order bubble area near a seat also serves: nearest seat within reach.
     const p = ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(-ray.ray.origin.y / ray.ray.direction.y));

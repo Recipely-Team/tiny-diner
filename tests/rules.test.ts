@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS, DIFFICULTY, GRILL, RECIPES, UPGRADES, VIP_PATIENCE, withDifficulty, addToPlate, canAddToPlate, grillState, isReady, matches, modsFor, payFor, pickOrder, starsFor, streakBonus } from '@domain/rules';
-import { withPlayers, type DayConfig } from '@domain/rules';
+import { needsChop, needsGrill, withPlayers, type DayConfig } from '@domain/rules';
 
 describe('Tiny Diner rules', () => {
   it('grills a patty from raw to cooked to burnt', () => {
@@ -74,11 +74,11 @@ describe('Tiny Diner meta', () => {
     for (const r of Object.values(RECIPES)) {
       let plate: string[] = [];
       for (const ing of r.needs) {
-        const it = { ing, state: ing === 'patty' ? 'cooked' : ing === 'lettuce' || ing === 'tomato' ? 'chopped' : 'raw' } as const;
+        const it = { ing, state: needsGrill(ing) ? 'cooked' : needsChop(ing) ? 'chopped' : 'raw' } as const;
         expect(canAddToPlate(plate as never, it as never), `${r.id}: ${ing}`).toBe(true);
         plate = addToPlate(plate as never, ing);
       }
-      expect(matches(plate as never, r)).toBe(true);
+      expect(matches(plate as never, r, r.oven === true ? 'baked' : undefined)).toBe(true);
     }
   });
 

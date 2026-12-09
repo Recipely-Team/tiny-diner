@@ -8,8 +8,10 @@ import { buildDining } from '@presentation/world/dining';
 import { packCrate, packExtras, packJars } from '@presentation/world/kitchen-props';
 import { KITCHEN_COL, buildKitchenShell } from '@presentation/world/kitchen-shell';
 import { buildKitchenDecor } from '@presentation/world/kitchen-decor';
-
-export type StationKind = 'crate' | 'grill' | 'board' | 'plate' | 'trash';
+import { buildOven, buildPeel } from '@presentation/world/oven';
+import { mergeStatic } from '@presentation/world/merge-static';
+import type { StationKind } from '@domain/kitchen/station-state';
+import type { Place } from '@domain/places';
 
 /** A place the chef can walk to and use. Game state lives in `diner.ts`; this is the 3D side. */
 export interface Station {
@@ -32,7 +34,11 @@ export interface Station {
 
 export interface Kitchen {
   readonly root: THREE.Group;
+  /** The open restaurant's stations (shared board and bin + its own set); `usePlace` swaps them in place. */
   readonly stations: Station[];
+  /** Each restaurant's own crates, grills or ovens and plates, in a group shown only while it is open. */
+  readonly sets: Readonly<Record<Place, { readonly group: THREE.Group; readonly stations: readonly Station[] }>>;
+  place: Place;
   /** Customer spots (where guests stand) and the chef's serving spots. */
   readonly seats: { readonly spot: THREE.Vector3; readonly approach: THREE.Vector3 }[];
   /** Floor area the camera must show. */
@@ -101,7 +107,10 @@ export const buildKitchen = (): Kitchen => {
   const stations: Station[] = [];
 
   // The room: warm tiles, low teal walls, a curtained window, the hood (`kitchen-shell.ts`).
-  buildKitchenShell(root);
+  const burger = { group: new THREE.Group(), stations: [] as Station[] };
+  const pizza = { group: new THREE.Group(), stations: [] as Station[] };
+  buildKitchenShell(root, burger.group);
+  buildPeel(pizza.group, 2.25, 1.55, -3.83);
   // The dining room past the service counter: floor, tables (`dining.ts`).
   buildDining(root);
 
@@ -129,11 +138,13 @@ export const buildKitchen = (): Kitchen => {
   root.add(back);
   const topY = COUNTER_H;
   const backZ = -3.45;
+  let set = burger;
   const crate = (x: number, ing: Ing, color: number): void => {
-    if (!packCrate(root, x, ing, topY, backZ)) crateShape(x, ing, color);
-    stations.push(makeStation(root, { id: `crate-${ing}`, kind: 'crate', ing, top: new THREE.Vector3(x, topY + 0.32, backZ), approach: new THREE.Vector3(x, 0, backZ + 1.05) }));
+    if (!packCrate(set.group, x, ing, topY, backZ)) crateShape(x, ing, color);
+    set.stations.push(makeStation(set.group, { id: `crate-${ing}`, kind: 'crate', ing, top: new THREE.Vector3(x, topY + 0.32, backZ), approach: new THREE.Vector3(x, 0, backZ + 1.05) }));
   };
   const crateShape = (x: number, ing: Ing, color: number): void => {
+    const root = set.group;
     const c = box(0.86, 0.3, 0.72, color);
     c.position.set(x, topY + 0.15, backZ);
     root.add(c);
@@ -154,6 +165,7 @@ export const buildKitchen = (): Kitchen => {
   crate(0.5, 'tomato', C.wood);
 
   const grill = (x: number, n: number): void => {
+    const root = set.group;
     const body = box(0.95, 0.12, 0.8, C.steelDark);
     body.position.set(x, topY + 0.06, backZ);
     root.add(body);
@@ -174,10 +186,21 @@ export const buildKitchen = (): Kitchen => {
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: 0x7dff8a }));
     led.position.set(x, topY + 0.07, backZ + 0.43);
     root.add(led);
-    stations.push(makeStation(root, { id: `grill-${n}`, kind: 'grill', top: new THREE.Vector3(x, topY + 0.2, backZ), approach: new THREE.Vector3(x, 0, backZ + 1.05), glow }));
+    set.stations.push(makeStation(root, { id: `grill-${n}`, kind: 'grill', top: new THREE.Vector3(x, topY + 0.2, backZ), approach: new THREE.Vector3(x, 0, backZ + 1.05), glow }));
   };
   grill(1.7, 1);
   grill(2.8, 2);
+  // The pizza place: dough, sauce, cheese, mushrooms and peppers in the crates, two ovens for the grills.
+  set = pizza;
+  crate(-3.9, 'dough', C.wood);
+  crate(-2.8, 'sauce', 0xa9c6dd);
+  crate(-1.7, 'cheese', C.wood);
+  crate(-0.6, 'mushroom', C.wood);
+  crate(0.5, 'pepper', C.wood);
+  for (const [i, x] of [1.7, 2.8].entries()) {
+    const oven = buildOven(pizza.group, x, topY, backZ);
+    pizza.stations.push(makeStation(pizza.group, { id: `oven-${i + 1}`, kind: 'oven', top: oven.top, approach: new THREE.Vector3(x, 0, backZ + 1.05), glow: oven.glow }));
+  }
   packExtras(root, COUNTER_H);
   // Cute little things: a coffee machine, mugs, utensils, herbs, a pot and a kettle (`kitchen-decor.ts`).
   buildKitchenDecor(root, COUNTER_H);
@@ -217,10 +240,13 @@ export const buildKitchen = (): Kitchen => {
   const island = counter(2.6, 0.9, 'z-');
   island.position.set(0, 0, 0.45);
   root.add(island);
-  for (const [i, x] of [-0.6, 0.6].entries()) {
-    const st = makeStation(root, { id: `plate-${i + 1}`, kind: 'plate', top: new THREE.Vector3(x, topY + 0.03, 0.45), approach: new THREE.Vector3(x, 0, -0.5), hitSize: [1.1, 1.6, 1.3] });
-    st.slot.add(plateModel([]));
-    stations.push(st);
+  // Two plates at the burger place; three at the pizza place, where a plate waits in the oven.
+  for (const [s, xs] of [[burger, [-0.6, 0.6]], [pizza, [-0.85, 0, 0.85]]] as const) {
+    for (const [i, x] of xs.entries()) {
+      const st = makeStation(s.group, { id: `plate-${i + 1}`, kind: 'plate', top: new THREE.Vector3(x, topY + 0.03, 0.45), approach: new THREE.Vector3(x, 0, -0.5), hitSize: [xs.length > 2 ? 0.85 : 1.1, 1.6, 1.3] });
+      st.slot.add(plateModel([]));
+      s.stations.push(st);
+    }
   }
 
   // Service counter on the right with the dining room behind it.
@@ -235,5 +261,28 @@ export const buildKitchen = (): Kitchen => {
   ];
 
   const bounds = new THREE.Box3(new THREE.Vector3(-5.2, 0, -4.2), new THREE.Vector3(6.9, 2.4, 3.8));
-  return { root, stations, seats, bounds };
+  // Each set merges on its own (station slots stay live), then the whole set is kept out of the room's merge.
+  for (const s of [burger, pizza]) {
+    for (const st of s.stations) st.slot.userData['dynamic'] = true;
+    mergeStatic(s.group);
+    s.group.userData['dynamic'] = true;
+    root.add(s.group);
+  }
+  // `stations` holds only the shared board and bin here; starting as 'pizza' makes usePlace keep them all.
+  const k: Kitchen = { root, stations, seats, bounds, sets: { burger, pizza }, place: 'pizza' };
+  usePlace(k, 'burger');
+  return k;
+};
+
+/**
+ * Opens one restaurant in the kitchen: shows its set, hides the other, and swaps the station list
+ * in place (code holding `kitchen.stations` sees the change). The board and the bin are shared.
+ */
+export const usePlace = (k: Kitchen, place: Place): void => {
+  const shared = k.stations.filter((s) => !k.sets[k.place].stations.includes(s));
+  k.place = place;
+  k.sets.burger.group.visible = place === 'burger';
+  k.sets.pizza.group.visible = place === 'pizza';
+  k.stations.length = 0;
+  k.stations.push(...shared, ...k.sets[place].stations);
 };

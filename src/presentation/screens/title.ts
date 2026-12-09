@@ -13,6 +13,7 @@ import { tipsIn } from '@domain/tips';
 import { showQuickSay } from '@presentation/game/quick-say';
 import { CROP_ICON, ICON, MENU_ICON } from '@presentation/ui/icons';
 import type { PlaceId } from '@presentation/world/yard';
+import { PIZZA_PLACE, type Place } from '@domain/places';
 
 /**
  * The yard — the hub that replaced the title menu (2026-11-27, owner: "instead of menu user might
@@ -22,7 +23,7 @@ import type { PlaceId } from '@presentation/world/yard';
  * @remarks
  * - **Places:** the burger place (walk in: its room, day menu and cookbook, `inside.ts`), the garden beds (plant /
  *   harvest, always live here), the market stall (upgrades and decor), the mailbox (play
- *   together), the pizza place (soon). The world bar's Places menu reaches every one of them.
+ *   together), the pizza place (bought with coins). The world bar's Places menu reaches every one of them.
  * - **Labels** float over each place (`drawWorld`, per frame) and are tappable like the place.
  * - **Leaving** the yard for a card hides the labels and the beds' bubbles; every card's Back
  *   comes back here through `showTitle`.
@@ -36,10 +37,31 @@ const LABEL: Readonly<Record<PlaceId, () => { icon: string; text: string }>> = {
   station: () => ({ icon: MENU_ICON.train, text: tx('place.station') }),
 };
 
-/** The pizza place is closed until the update that opens it: say so, and come back to the yard. */
-const showPizzaSoon = (): void => {
+/** Opens a restaurant's room and day menu. */
+const enter = (place: Place): void => {
+  S.place = place;
+  showInside();
+};
+
+/**
+ * The pizza place: open when the player owns it; otherwise a card that sells it for coins from the
+ * shared wallet (an `owned` id, like an upgrade — the save may only spend coins).
+ */
+const showPizzaPlace = (): void => {
+  if (Progress.get().owned.includes(PIZZA_PLACE.id)) return enter('pizza');
   leaveWorld();
-  const card = hud.showCard(`<h2>${tx('place.pizza')}</h2><p>${tx('pizza.soon')}</p><div class="btns"><button class="btn" data-back>${tx('btn.back')}</button></div>`);
+  const can = Progress.get().wallet >= PIZZA_PLACE.cost;
+  const card = hud.showCard(`<h2>${tx('place.pizza')}</h2><p>${tx('pizza.pitch')}</p><p class="sub">${walletHtml()}</p><div class="btns"><button class="btn green" data-buy ${can ? '' : 'disabled'}>${tx('pizza.buy', { n: PIZZA_PLACE.cost })}</button><button class="btn" data-back>${tx('btn.back')}</button></div>${can ? '' : `<p class="sub">${tx('pizza.save', { n: PIZZA_PLACE.cost - Progress.get().wallet })}</p>`}`);
+  card.querySelector('[data-buy]')?.addEventListener('click', () => {
+    const p = Progress.get();
+    if (p.wallet < PIZZA_PLACE.cost || p.owned.includes(PIZZA_PLACE.id)) return;
+    Sfx.unlock();
+    Sfx.win();
+    GameKit.haptic('success');
+    Progress.update((x) => ({ ...x, wallet: x.wallet - PIZZA_PLACE.cost, owned: [...x.owned, PIZZA_PLACE.id] }));
+    Progress.track('purchase', PIZZA_PLACE.id);
+    enter('pizza');
+  });
   card.querySelector('[data-back]')?.addEventListener('click', () => {
     Sfx.click();
     showTitle();
@@ -71,14 +93,14 @@ const showHostOnly = (): void => {
 const open = (id: PlaceId): void => {
   if (!S.world) return;
   Sfx.click();
-  if (isGuest() && (id === 'diner' || id === 'shop')) return showHostOnly();
+  if (isGuest() && (id === 'diner' || id === 'shop' || id === 'pizza')) return showHostOnly();
   if (id === 'mail' && S.coop !== null) {
     leaveWorld();
     showLobby(S.roomCode);
     return;
   }
-  if (id === 'diner') showInside();
-  else if (id === 'pizza') showPizzaSoon();
+  if (id === 'diner') enter('burger');
+  else if (id === 'pizza') showPizzaPlace();
   else if (id === 'farm') hud.hint(tx('farm.hint'));
   else if (id === 'station') {
     // The platform: when the next train comes (it stops here, `train.ts`).

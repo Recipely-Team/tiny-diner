@@ -18,7 +18,7 @@ export const serveGuest = (d: Diner, seat: number, c: Cook): void => {
   const g = d.guests[seat];
   const h = c.hand;
   if (g === null || g === undefined || g.state !== 'waiting') return;
-  const at = h?.kind === 'plate' ? dishFor(g.dishes, g.got, h.contents) : -1;
+  const at = h?.kind === 'plate' ? dishFor(g.dishes, g.got, h.contents, h.bake) : -1;
   const dish = g.dishes[at];
   if (h?.kind !== 'plate' || dish === undefined) {
     d.nope(c);

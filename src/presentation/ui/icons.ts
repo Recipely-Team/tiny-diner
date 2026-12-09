@@ -1,4 +1,4 @@
-import type { Crop, Ing } from '@domain/rules';
+import type { Crop, Ing, Recipe } from '@domain/rules';
 
 /** Small flat SVG icons for order bubbles (crisp at any size, no emoji differences between phones). */
 const svg = (body: string): string => `<svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
@@ -10,6 +10,10 @@ export const ICON: Record<Ing, string> = {
   cheese: svg(`<path d="M6 28 L20 9 L34 28 Z" fill="#ffc93c" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="18" cy="22" r="2.2" fill="#e8a91e"/><circle cx="25" cy="24" r="1.6" fill="#e8a91e"/>`),
   lettuce: svg(`<path d="M6 22c3-8 7-3 9-9 3 5 6-2 9 3 3-4 7 2 10 6-2 8-26 8-28 0z" fill="#7cc96a" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 15v12" stroke="#b8ea8e" stroke-width="2"/>`),
   tomato: svg(`<circle cx="20" cy="21" r="12" fill="#e85d4a" stroke="${INK}" stroke-width="2.4"/><circle cx="20" cy="21" r="6.5" fill="#ff8a76"/><circle cx="17" cy="19" r="1.3" fill="#ffe0a8"/><circle cx="23" cy="20" r="1.3" fill="#ffe0a8"/><circle cx="20" cy="24" r="1.3" fill="#ffe0a8"/>`),
+  dough: svg(`<ellipse cx="20" cy="24" rx="14" ry="9" fill="#f3ddb0" stroke="${INK}" stroke-width="2.4"/><path d="M12 22c3-3 6-3 9-1" stroke="#e0c08a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="25" cy="21" r="1.4" fill="#e0c08a"/>`),
+  sauce: svg(`<path d="M8 17h24l-3 15H11z" fill="#e9e2d6" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="20" cy="17" rx="12" ry="4" fill="#d9412b" stroke="${INK}" stroke-width="2.4"/><path d="M27 6l-5 11" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`),
+  mushroom: svg(`<path d="M6 20c0-8 6-13 14-13s14 5 14 13z" fill="#c9956b" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 20h10l-1 12h-8z" fill="#f3e6cf" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="14" cy="14" r="1.8" fill="#f3e6cf"/><circle cx="24" cy="12" r="1.5" fill="#f3e6cf"/>`),
+  pepper: svg(`<path d="M20 10c-8 0-12 6-11 13 1 7 5 11 11 11s10-4 11-11c1-7-3-13-11-13z" fill="#e0402e" stroke="${INK}" stroke-width="2.4"/><path d="M20 10c0-3 2-5 5-5" stroke="#4f9a3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M15 16c-2 4-2 9 0 13" stroke="#ff8a76" stroke-width="2" fill="none" stroke-linecap="round"/>`),
 };
 
 export const COIN = svg(`<circle cx="20" cy="20" r="14" fill="#ffc93c" stroke="${INK}" stroke-width="2.6"/><circle cx="20" cy="20" r="8.5" fill="none" stroke="#e8a91e" stroke-width="2.4"/>`);
@@ -36,3 +40,9 @@ export const MENU_ICON: Readonly<Record<'together' | 'garden' | 'book' | 'shop' 
 
 /** The co-op quick-ping button: a speech bubble. */
 export const SPEECH = svg(`<path d="M8 9h24a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H19l-7 6v-6H8a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4z" fill="#fff" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="13" cy="19" r="2" fill="${INK}"/><circle cx="20" cy="19" r="2" fill="${INK}"/><circle cx="27" cy="19" r="2" fill="${INK}"/>`);
+
+/** The oven's flame: an oven recipe is baked whole before it is served. */
+export const FLAME = svg(`<path d="M20 4c2 7 10 11 10 20a10 10 0 0 1-20 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 0-11 1-16z" fill="#ff8a3c" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 22c2 2 4 4 4 7a4 4 0 0 1-8 0c0-2 2-4 4-7z" fill="#ffd86e"/>`);
+
+/** A dish's ingredient icons, with the flame last when it goes through the oven. */
+export const dishIcons = (r: Recipe): string => `${r.needs.map((n) => `<i class="ing">${ICON[n]}</i>`).join('')}${r.oven === true ? `<i class="ing">${FLAME}</i>` : ''}`;

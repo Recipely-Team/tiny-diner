@@ -47,7 +47,7 @@ const wall = (root: THREE.Group, x0: number, z0: number, x1: number, z1: number,
 };
 
 /** The warm tiled floor over the kitchen and the walls round it. */
-export const buildKitchenShell = (root: THREE.Group): void => {
+export const buildKitchenShell = (root: THREE.Group, hoodRoot: THREE.Group = root): void => {
   // Grout under the tiles.
   const grout = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.1, 8.2), toon(0xc9876a));
   grout.position.set(-0.4, -0.06, -0.1);
@@ -97,7 +97,8 @@ export const buildKitchenShell = (root: THREE.Group): void => {
   chimney.position.set(2.25, 2.4, -3.82);
   const light = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), new THREE.MeshBasicMaterial({ color: 0x7dff8a }));
   light.position.set(2.25, 2.1, -3.52);
-  root.add(hood, chimney, light);
+  // The hood belongs to the grills (`hoodRoot`: the burger set), so the pizza place's ovens stand free.
+  hoodRoot.add(hood, chimney, light);
 
   // A window with gingham curtains standing on the back wall, over the crates.
   const win = new THREE.Group();

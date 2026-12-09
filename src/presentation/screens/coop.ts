@@ -2,6 +2,7 @@ import { Progress, Rooms, Sfx } from '@root/composition';
 import * as THREE from 'three';
 import { t as tx } from '@presentation/i18n';
 import { DAYS, type DayConfig } from '@domain/rules';
+import { dayFor } from '@domain/places';
 import { dressCooks } from '@presentation/app/chefs';
 import { placeDecor } from '@presentation/app/farm';
 import { hud, toScreen } from '@presentation/app/stage';
@@ -131,7 +132,7 @@ const connect = (code: string, name: string): void => {
     pos: (from, p) => friendPos(from, p),
     event: (e) => {
       if (e.kind === 'start') {
-        const d = DAYS[e.day - 1];
+        const d = dayFor(e.day);
         if (e.mode !== undefined) S.difficulty = e.mode;
         if (d !== undefined) {
           leaveWorld();
@@ -186,7 +187,7 @@ export const showLobby = (code: string): void => {
   card.querySelector('[data-start]')?.addEventListener('click', () => {
     Sfx.click();
     leaveWorld();
-    startDay(DAYS[S.selectedDay - 1] as DayConfig);
+    startDay(dayFor(S.selectedDay) ?? (DAYS[0] as DayConfig));
   });
   card.querySelector('[data-leave]')?.addEventListener('click', () => {
     leaveCoop();

@@ -1,4 +1,4 @@
-import { GRILL, CHOP_SEC, grillState } from '@domain/rules';
+import { GRILL, CHOP_SEC, OVEN, bakeState, grillState } from '@domain/rules';
 import type { StationKind, StationState } from './station-state';
 
 /** A timed change on a station this frame (the presentation plays its sound and redraws). */
@@ -14,6 +14,12 @@ export const tickStation = (kind: StationKind, st: StationState, dt: number, gri
     const next = grillState(grillT);
     if (next === st.item.state) return { station: { ...st, grillT }, event: null };
     return { station: { ...st, grillT, item: { ing: 'patty', state: next } }, event: next === 'cooked' ? 'cooked' : next === 'burnt' ? 'burnt' : null };
+  }
+  if (kind === 'oven' && st.plate !== null) {
+    const grillT = st.grillT + dt * grillMod;
+    const next = bakeState(grillT);
+    if (next === st.bake) return { station: { ...st, grillT }, event: null };
+    return { station: { ...st, grillT, ...(next === undefined ? {} : { bake: next }) }, event: next === 'baked' ? 'cooked' : next === 'burnt' ? 'burnt' : null };
   }
   if (kind === 'board' && st.chopT > 0) {
     const chopT = Math.max(0, st.chopT - dt);
@@ -31,6 +37,12 @@ export const tickStation = (kind: StationKind, st: StationState, dt: number, gri
 /** Progress rings over busy stations: cooking, done (turning to burn) and chopping. */
 export type RingKind = 'cook' | 'done' | 'burn' | 'chop';
 export const ringOf = (kind: StationKind, st: StationState): { frac: number; kind: RingKind } | null => {
+  if (kind === 'oven') {
+    if (st.plate === null || st.bake === 'burnt') return null;
+    const t = st.grillT;
+    if (st.bake === undefined) return { frac: t / OVEN.bakeSec, kind: 'cook' };
+    return { frac: (t - OVEN.bakeSec) / (OVEN.burnSec - OVEN.bakeSec), kind: t > OVEN.burnSec - 3 ? 'burn' : 'done' };
+  }
   if (st.item === null) return null;
   if (kind === 'grill') {
     const t = st.grillT;

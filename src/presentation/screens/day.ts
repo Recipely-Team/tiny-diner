@@ -2,14 +2,16 @@ import { GameKit, Progress, Sfx } from '@root/composition';
 import { t as tx } from '@presentation/i18n';
 import * as THREE from 'three';
 import { Diner } from '@presentation/game/diner';
-import { DAYS, RECIPES, modsFor, starsFor, withDifficulty, withPlayers, type DayConfig } from '@domain/rules';
+import { RECIPES, modsFor, starsFor, withDifficulty, withPlayers, type DayConfig } from '@domain/rules';
 import { starsRow } from '@presentation/ui/hud';
-import { ICON } from '@presentation/ui/icons';
+import { dishIcons } from '@presentation/ui/icons';
 import { dressCooks, titleChef } from '@presentation/app/chefs';
 import { placeDecor, readOwned, saveBest, showShop, walletHtml } from '@presentation/app/farm';
 import { giftsFor, totalStars } from '@domain/rewards';
 import { DECOR } from '@presentation/world/decor';
 import { hud, kitchen, scene, setCameraMode, toScreen } from '@presentation/app/stage';
+import { usePlace } from '@presentation/world/kitchen';
+import { dayFor as dayNumbered, placeOf, shownDay } from '@domain/places';
 import { S, isGuest } from '@presentation/app/state';
 import { leaveCoop } from '@presentation/screens/coop';
 import { showQuickSay } from '@presentation/game/quick-say';
@@ -20,7 +22,7 @@ import { showInside } from '@presentation/screens/inside';
 const recipeChip = (id: string): string => {
   const r = RECIPES[id];
   if (r === undefined) return '';
-  return `<span class="menu-item">${tx(`recipe.${r.id}`)}<span class="oings">${r.needs.map((n) => `<i class="ing">${ICON[n]}</i>`).join('')}</span></span>`;
+  return `<span class="menu-item">${tx(`recipe.${r.id}`)}<span class="oings">${dishIcons(r)}</span></span>`;
 };
 
 /** The day as played now: the chosen difficulty, scaled for the cooks in the room (1 solo). */
@@ -50,7 +52,7 @@ const celebrate = (diner: Diner): void => {
 
 export const showIntro = (base: DayConfig): void => {
   const d = dayFor(base);
-  const card = hud.showCard(`<h2>${tx('intro.title', { n: d.day, title: tx(`day.${d.day}.title`) })}</h2><p>${tx(`day.${d.day}.story`)}</p><div class="menu-row">${d.menu.map(recipeChip).join('')}</div><p class="sub">${tx('intro.goal', { a: d.goals[0], b: d.goals[1], c: d.goals[2] })}</p><div class="btns"><button class="btn green" data-go>${tx('btn.cook')}</button></div>`);
+  const card = hud.showCard(`<h2>${tx('intro.title', { n: shownDay(d.day), title: tx(`day.${d.day}.title`) })}</h2><p>${tx(`day.${d.day}.story`)}</p><div class="menu-row">${d.menu.map(recipeChip).join('')}</div><p class="sub">${tx('intro.goal', { a: d.goals[0], b: d.goals[1], c: d.goals[2] })}</p><div class="btns"><button class="btn green" data-go>${tx('btn.cook')}</button></div>`);
   card.querySelector('[data-go]')?.addEventListener('click', () => {
     Sfx.click();
     startDay(base);
@@ -59,6 +61,9 @@ export const showIntro = (base: DayConfig): void => {
 
 export const startDay = (base: DayConfig): void => {
   const d = dayFor(base);
+  // The restaurant the day belongs to opens in the kitchen (its crates, grills or ovens, plates).
+  S.place = placeOf(base.day);
+  usePlace(kitchen, S.place);
   hud.hideCard();
   setCameraMode('room');
   scene.remove(titleChef.root);
@@ -94,7 +99,7 @@ export const startDay = (base: DayConfig): void => {
     } else diner.mirror = true;
   }
   dressCooks();
-  hud.setDay(d.day);
+  hud.setDay(shownDay(d.day));
   hud.setCoins(0, d.goals);
   hud.showPlaying(true);
   showQuickSay(true);
@@ -141,7 +146,7 @@ const showResults = (d: DayConfig): void => {
   hud.showPlaying(false);
   showQuickSay(false);
   hud.clearBubbles();
-  const next = DAYS[d.day];
+  const next = dayNumbered(d.day + 1);
   const title = stars === 3 ? tx('res.perfect') : stars > 0 ? tx('res.complete') : tx('res.closing');
   if (stars > 0) Sfx.win();
   const card = hud.showCard(`<h2>${title}</h2>${starsRow(stars)}<p><b style="font-size:28px">${coins}</b> ${tx('res.coins')} · ${tx('res.served', { n: diner.served })}${diner.lost > 0 ? ` · ${tx('res.lost', { n: diner.lost })}` : ''}${diner.bestStreak > 2 ? ` · ${tx('res.streak', { n: diner.bestStreak })}` : ''}${diner.freshBonus > 0 ? ` · ${tx('res.fresh', { n: diner.freshBonus })}` : ''}</p><p class="sub">${tx('res.saved')} ${walletHtml()}</p>${giftLine}<div class="btns"><button class="btn blue" data-again>${tx('btn.again')}</button>${next !== undefined && stars > 0 ? `<button class="btn green" data-next>${tx('btn.next')}</button>` : ''}<button class="btn" data-shop>${tx('btn.upgrades')}</button><button class="btn" data-menu>${tx('btn.menu')}</button></div>`);
@@ -151,7 +156,7 @@ const showResults = (d: DayConfig): void => {
   });
   const showResultsAgain = (): void => {
     const c2 = hud.showCard(card.innerHTML);
-    c2.querySelector('[data-again]')?.addEventListener('click', () => startDay(DAYS[d.day - 1] as DayConfig));
+    c2.querySelector('[data-again]')?.addEventListener('click', () => startDay(dayNumbered(d.day) ?? d));
     c2.querySelector('[data-next]')?.addEventListener('click', () => next !== undefined && showIntro(next));
     c2.querySelector('[data-menu]')?.addEventListener('click', () => {
       S.diner?.dispose();
@@ -163,7 +168,7 @@ const showResults = (d: DayConfig): void => {
   };
   card.querySelector('[data-again]')?.addEventListener('click', () => {
     Sfx.click();
-    startDay(DAYS[d.day - 1] as DayConfig);
+    startDay(dayNumbered(d.day) ?? d);
   });
   card.querySelector('[data-next]')?.addEventListener('click', () => {
     Sfx.click();

@@ -76,7 +76,7 @@ kitchen.root.add(garden.root);
 export const yard = buildYard();
 mergeStatic(yard.root);
 kitchen.root.add(yard.root, yard.hits);
-/** The pizza place next door (closed until a coming update): the start of a bigger world. */
+/** The pizza place next door: bought with coins, it opens its own kitchen and days (`@domain/places`). */
 const pizzaLot = buildPizzaLot();
 mergeStatic(pizzaLot);
 kitchen.root.add(pizzaLot);

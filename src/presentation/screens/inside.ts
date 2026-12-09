@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { Progress, Sfx } from '@root/composition';
 import { t as tx } from '@presentation/i18n';
-import { DAYS, type DayConfig, type Difficulty } from '@domain/rules';
+import type { DayConfig, Difficulty } from '@domain/rules';
+import { dayFor, daysOf, placeOf, shownDay, unlockedDay } from '@domain/places';
+import { usePlace } from '@presentation/world/kitchen';
 import { dressCooks, titleChef } from '@presentation/app/chefs';
 import { readBest, walletHtml } from '@presentation/app/farm';
 import { tipsIn } from '@domain/tips';
 import { showLobby, showTogether } from '@presentation/screens/coop';
-import { hud, reserveRoom, scene, setCameraMode } from '@presentation/app/stage';
+import { hud, kitchen, reserveRoom, scene, setCameraMode } from '@presentation/app/stage';
 import { S } from '@presentation/app/state';
 import { showIntro } from '@presentation/screens/day';
 import { showCookbook } from '@presentation/screens/cookbook';
@@ -42,7 +44,7 @@ export const leaveInside = (): void => {
   reserveRoom(0, 0);
 };
 
-/** The burger place's room and its day menu. `quiet` redraws it without the card's pop-in. */
+/** A restaurant's room (`S.place`: burger or pizza) and its day menu. `quiet` redraws it without the card's pop-in. */
 export const showInside = (quiet = false): void => {
   leaveWorld();
   hud.clearBubbles();
@@ -56,21 +58,22 @@ export const showInside = (quiet = false): void => {
   scene.add(titleChef.root);
   dressCooks();
   titleChef.wear(S.myLook);
+  usePlace(kitchen, S.place);
   const best = readBest();
-  const unlocked = Math.min(DAYS.length, Math.max(1, ...Object.keys(best).map((k) => Number(k) + 1)));
-  S.selectedDay = Math.min(S.selectedDay, unlocked);
-  const days = DAYS.map((d) => {
+  const unlocked = unlockedDay(S.place, best);
+  S.selectedDay = placeOf(S.selectedDay) === S.place ? Math.min(S.selectedDay, unlocked) : unlocked;
+  const days = daysOf(S.place).map((d) => {
     const s = best[d.day] ?? 0;
-    return `<button class="dayb ${d.day === S.selectedDay ? 'sel' : ''}" data-day="${d.day}" ${d.day > unlocked ? 'disabled' : ''}>${d.day}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small></button>`;
+    return `<button class="dayb ${d.day === S.selectedDay ? 'sel' : ''}" data-day="${d.day}" ${d.day > unlocked ? 'disabled' : ''}>${shownDay(d.day)}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small></button>`;
   }).join('');
   const modes = (['relaxed', 'easy', 'normal', 'hard'] as const).map((m) => `<button class="modeb ${m === S.difficulty ? 'sel' : ''}" data-mode="${m}">${tx(`mode.${m}`)}</button>`).join('');
-  const isNew = Object.keys(best).length === 0;
+  const isNew = Object.keys(best).length === 0 && S.place === 'burger';
   // The town bar's row, here too (owner 2026-11-28: "this should be reachable inside the store"):
   // savings, tips to collect, Play together (or the room), Places.
   const farm = S.visitingDecor === null ? Progress.farm() : null;
   const tips = farm === null || farm.tips === null ? 0 : tipsIn(farm.tips, Progress.serverNow());
   const bar = `<div class="inside-bar">${walletHtml()}${tips > 0 ? `<button class="chip" data-tips>${tx('tips.collect', { n: tips })}</button>` : ''}${S.coop === null ? `<button class="chip together" data-together><i>${MENU_ICON.together}</i>${tx('btn.together')}</button>` : `<button class="chip room" data-room><i>${MENU_ICON.together}</i>${S.roomCode}</button>`}<button class="chip places" data-places><i>${MENU_ICON.garden}</i>${tx('btn.places')}</button></div>`;
-  const card = hud.showCard(`${bar}<h1>Tiny Diner</h1>${isNew ? `<p class="pitch">${tx('title.pitch')}</p>` : `<p class="sub">${tx('title.sub')}</p>`}<div class="modes">${modes}</div><div class="days">${days}</div><div class="btns"><button class="btn big" data-go>${tx('btn.open', { n: S.selectedDay })}</button></div><div class="btns"><button class="btn ghost" data-book><i>${MENU_ICON.book}</i>${tx('cookbook.title')}</button><button class="btn" data-town>${tx('btn.explore')}</button></div>`, `title-card inside-card${quiet ? ' still' : ''}`);
+  const card = hud.showCard(`${bar}<h1>${S.place === 'pizza' ? tx('place.pizza') : 'Tiny Diner'}</h1>${isNew ? `<p class="pitch">${tx('title.pitch')}</p>` : `<p class="sub">${tx(S.place === 'pizza' ? 'pizza.sub' : 'title.sub')}</p>`}<div class="modes">${modes}</div><div class="days">${days}</div><div class="btns"><button class="btn big" data-go>${tx('btn.open', { n: shownDay(S.selectedDay) })}</button></div><div class="btns"><button class="btn ghost" data-book><i>${MENU_ICON.book}</i>${tx('cookbook.title')}</button><button class="btn" data-town>${tx('btn.explore')}</button></div>`, `title-card inside-card${quiet ? ' still' : ''}`);
   card.parentElement?.classList.add('inside');
   frame(card);
   requestAnimationFrame(() => frame(card));
@@ -121,14 +124,14 @@ export const showInside = (quiet = false): void => {
       S.selectedDay = Number(b.dataset['day']);
       Sfx.click();
       card.querySelectorAll('.dayb').forEach((x) => x.classList.toggle('sel', x === b));
-      if (go !== null) go.textContent = tx('btn.open', { n: S.selectedDay });
+      if (go !== null) go.textContent = tx('btn.open', { n: shownDay(S.selectedDay) });
     }),
   );
   go?.addEventListener('click', () => {
     Sfx.unlock();
     Sfx.click();
     leaveInside();
-    showIntro(DAYS[S.selectedDay - 1] as DayConfig);
+    showIntro(dayFor(S.selectedDay) as DayConfig);
   });
   card.querySelector('[data-town]')?.addEventListener('click', () => {
     Sfx.unlock();

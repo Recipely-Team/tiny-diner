@@ -25,7 +25,7 @@ await p.waitForTimeout(800);
 await p.click('[data-places]');
 await p.click('[data-place="pizza"]');
 await p.waitForSelector('.card h2', { timeout: 30000 });
-check('the pizza place says it opens in an update', (await p.textContent('.card')).length > 20 && (await p.$$('[data-go]')).length === 0);
+check('the pizza place, not owned yet, offers itself for coins', (await p.$$('[data-buy]')).length === 1 && (await p.$$('[data-go]')).length === 0);
 await p.click('[data-back]');
 await p.waitForTimeout(600);
 

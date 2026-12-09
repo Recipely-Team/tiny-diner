@@ -7,12 +7,12 @@ import { hasModel, model, type ModelName } from '@presentation/world/models';
  * ingredient crates, jars on the shelf and the sauces on the service
  * counter. Each returns false when its model did not load, so `kitchen.ts` keeps its own shapes.
  */
-const CRATE: Readonly<Record<Ing, ModelName>> = { bun: 'crate_buns', patty: 'crate_steak', cheese: 'crate_cheese', lettuce: 'crate_lettuce', tomato: 'crate_tomatoes' };
+const CRATE: Readonly<Partial<Record<Ing, ModelName>>> = { bun: 'crate_buns', patty: 'crate_steak', cheese: 'crate_cheese', lettuce: 'crate_lettuce', tomato: 'crate_tomatoes' };
 
 /** An ingredient crate full of its food, on the back counter at x (top of the counter at `y`). */
 export const packCrate = (root: THREE.Group, x: number, ing: Ing, y: number, z: number): boolean => {
   const name = CRATE[ing];
-  if (!hasModel(name)) return false;
+  if (name === undefined || !hasModel(name)) return false;
   const c = model(name, 0.9, 'width');
   c.position.set(x, y, z);
   root.add(c);

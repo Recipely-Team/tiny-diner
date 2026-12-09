@@ -13,6 +13,7 @@ import { follow, hideBlockingTrees, townView } from '@presentation/app/town-came
 import { updateFriends } from '@presentation/app/town-friends';
 import { tipsFill } from '@domain/tips';
 import { TEAM } from '@domain/kitchen/team-order';
+import { isTutorialDay } from '@domain/places';
 import { adaptQuality, cam, camera, clouds, train, water, garden, growGarden, tipsJar, hud, kitchen, renderer, scene, toScreen, view } from '@presentation/app/stage';
 import { S, STATE_EVERY_MS, esc, myCook, nameOfSeat } from '@presentation/app/state';
 import { spinLandmarks } from '@presentation/world/landmarks';
@@ -123,7 +124,7 @@ export const frame = (): void => {
         hud.bubble(`q${i}`, p.x, p.y, String(i + 1), 'qmark');
       }
     }
-    if (diner.day.day === 1 && !diner.isOver && coop === null) {
+    if (isTutorialDay(diner.day.day) && !diner.isOver && coop === null) {
       const step = guideStep(diner);
       hud.hint(step?.text ?? null);
       if (step === null) hud.point(null);

@@ -28,6 +28,10 @@ export const nextStep = (
   const rank = (n: Ing): number => (needsGrill(n) ? 0 : needsChop(n) ? 1 : 2);
   const missing = order.needs.filter((n) => !current.includes(n)).sort((a, b) => rank(a) - rank(b));
   const freeGrill = stations.find((s) => s.kind === 'grill' && stateOf(s.id)?.item === null)?.id ?? null;
+  if (order.oven === true) {
+    const step = pizzaStep(order, seat, h, missing, stations, stateOf);
+    if (step !== undefined) return step;
+  }
   if (h?.kind === 'plate') {
     // Something extra on the plate: point at where that one thing goes back (not the bin).
     const extra = h.contents.find((x) => !order.needs.includes(x));
@@ -65,4 +69,37 @@ export const nextStep = (
   if (missing.length === 0 && h === null && best !== undefined) return { target: best.id, hint: 'hint.pickUp' };
   if (cooking !== undefined) return { target: cooking.id, hint: 'hint.wait', wait: true };
   return null;
+};
+
+/**
+ * The oven half of a pizza order (building it raw is the shared crate / board logic above):
+ * a baked pizza in hand goes to the guest (a burnt or wrong one to the bin), a finished raw pizza
+ * goes into a free oven, and a pizza in the oven is waited for and taken out.
+ *
+ * @remarks Returns undefined when the next step is building the pizza.
+ */
+const pizzaStep = (
+  order: Recipe,
+  seat: number,
+  h: Hand,
+  missing: readonly Ing[],
+  stations: readonly StationInfo[],
+  stateOf: (id: string) => StationState | undefined,
+): GuideStep | undefined => {
+  const ovens = stations.filter((s) => s.kind === 'oven');
+  const inOven = (s: StationInfo): boolean => (stateOf(s.id)?.plate ?? null) !== null;
+  const ready = ovens.find((s) => inOven(s) && stateOf(s.id)?.bake !== undefined);
+  const baking = ovens.find((s) => inOven(s) && stateOf(s.id)?.bake === undefined);
+  const free = ovens.find((s) => !inOven(s));
+  if (h?.kind === 'plate' && h.bake !== undefined) {
+    const right = h.bake === 'baked' && h.contents.length === order.needs.length && missing.length === 0;
+    return right ? { target: `seat-${seat}`, hint: 'hint.serve' } : { target: 'trash', hint: h.bake === 'burnt' ? 'hint.burntPizza' : 'hint.wrong' };
+  }
+  if (h === null && ready !== undefined) return { target: ready.id, hint: 'hint.pizzaReady' };
+  const extra = h?.kind === 'plate' && h.contents.some((x) => !order.needs.includes(x));
+  if (h?.kind === 'plate' && missing.length === 0 && !extra) {
+    return free !== undefined ? { target: free.id, hint: 'hint.oven' } : { target: baking?.id ?? h.from, hint: 'hint.waitPizza', wait: true };
+  }
+  if (h === null && baking !== undefined) return { target: baking.id, hint: 'hint.waitPizza', wait: true };
+  return undefined;
 };

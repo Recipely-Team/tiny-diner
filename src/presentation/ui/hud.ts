@@ -1,5 +1,5 @@
 import { t } from '@presentation/i18n';
-import { CLOCK, COIN, ICON, STAR } from '@presentation/ui/icons';
+import { CLOCK, COIN, ICON, STAR, dishIcons } from '@presentation/ui/icons';
 import type { Ing, Recipe } from '@domain/rules';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, html = ''): HTMLElementTagNameMap[K] => {
@@ -131,7 +131,7 @@ export class Hud {
   }
 
   orderHtml(r: Recipe, patience: number, freshCoins = 0): string {
-    const icons = r.needs.map((n) => `<i class="ing">${ICON[n]}</i>`).join('');
+    const icons = dishIcons(r);
     const p = Math.round(patience * 20) / 20;
     const color = p > 0.5 ? '#7cc96a' : p > 0.25 ? '#ffc93c' : '#e85d4a';
     const fresh = freshCoins > 0 ? `<div class="fresh">${t('order.fresh')} · +${freshCoins}</div>` : '';
@@ -140,7 +140,7 @@ export class Hud {
 
   /** A team order's bubble: both dishes (a served one ticked), one patience bar, the team bonus. */
   teamHtml(dishes: readonly Recipe[], got: number, patience: number, bonus: number): string {
-    const rows = dishes.map((r, i) => `<div class="tdish${(got & (1 << i)) !== 0 ? ' done' : ''}"><div class="oings">${r.needs.map((n) => `<i class="ing">${ICON[n]}</i>`).join('')}</div></div>`).join('');
+    const rows = dishes.map((r, i) => `<div class="tdish${(got & (1 << i)) !== 0 ? ' done' : ''}"><div class="oings">${dishIcons(r)}</div></div>`).join('');
     const p = Math.round(patience * 20) / 20;
     const color = p > 0.5 ? '#7cc96a' : p > 0.25 ? '#ffc93c' : '#e85d4a';
     return `<div class="team">${t('order.team')} · +${bonus}</div>${rows}<div class="pat"><div style="width:${p * 100}%;background:${color}"></div></div>`;

@@ -8,7 +8,7 @@ import { t } from '@presentation/i18n';
  * more aesthetic from outside; we shouldn't make its inside yet"): an Italian corner trattoria in
  * cream plaster on a terracotta base, a red pitched tile roof with a chimney, two tall arched
  * windows with flower boxes, an arched wooden door under a green-and-white awning, a round sign
- * with a pizza slice, and a small "coming soon" board — it opens in a later update.
+ * with a pizza slice, and a menu board by the door; tapping the place buys or opens it (`screens/title.ts`).
  *
  * - **Primitives only**, toon shading and outlines; merged into a few draws.
  */
@@ -141,7 +141,7 @@ export const buildPizzaLot = (): THREE.Group => {
   const sign = roundSign();
   sign.position.set(cx, H + 0.55, front + 0.45);
   g.add(sign);
-  // The "coming soon" board by the door, on a little easel.
+  // The menu board by the door, on a little easel.
   const easel = box(0.1, 1.0, 0.1, C.trim, 0.015);
   easel.position.set(PIZZA.board.x, 0.5, PIZZA.board.z);
   const board = box(0.9, 0.55, 0.06, C.cheese, 0.02);

@@ -1,0 +1,71 @@
+// Pizza place, end to end on a local build: buy it with coins, open its Day 1, build the first
+// guest's pizza raw on a plate, bake it whole in the oven, take it out and serve it.
+// Usage: PLAYWRIGHT=…/playwright/index.mjs node tests/e2e/pizza-e2e.mjs [screenshot dir]
+const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
+const OUT = process.argv[2] ?? '/tmp';
+const out = [];
+const check = (l, ok) => out.push(`${ok ? 'PASS' : 'FAIL'} ${l}`);
+
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true });
+const p = await ctx.newPage();
+p.on('pageerror', (e) => out.push(`PAGEERROR ${e.message}`));
+await p.goto(process.env.URL ?? 'http://localhost:5191/');
+await p.waitForSelector('[data-town], [data-places]', { timeout: 60000 });
+await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: Math.max(x.wallet, 1000), owned: x.owned.filter((id) => id !== 'pizza-place') })));
+
+// The Places menu reaches the pizza place; not owned yet, it sells itself.
+await p.click('[data-places]');
+await p.click('[data-place="pizza"]');
+await p.waitForSelector('[data-buy]');
+await p.screenshot({ path: OUT + '/pizza-1-buy.png' });
+const before = await p.evaluate(() => window.__progress().wallet);
+await p.click('[data-buy]');
+await p.waitForSelector('.inside-card');
+const after = await p.evaluate(() => window.__progress());
+check(`buying spends 350 coins (${before} → ${after.wallet})`, before - after.wallet === 350);
+check('the pizza place is owned', after.owned.includes('pizza-place'));
+check('five pizza days, the first one open', (await p.$$('.dayb')).length === 5 && (await p.$$('.dayb:not([disabled])')).length === 1);
+check('the kitchen shows the pizza set', await p.evaluate(() => window.__kitchen.place === 'pizza' && window.__kitchen.stations.some((s) => s.id === 'oven-1')));
+await p.waitForTimeout(800);
+await p.screenshot({ path: OUT + '/pizza-2-inside.png' });
+
+await p.click('[data-go]');
+await p.waitForSelector('[data-go]');
+await p.waitForTimeout(400);
+await p.screenshot({ path: OUT + '/pizza-3-intro.png' });
+await p.click('[data-go]');
+await p.waitForFunction(() => window.__diner()?.guests.some((g) => g !== null && g.state === 'waiting'), null, { timeout: 30000 });
+await p.waitForTimeout(600);
+await p.screenshot({ path: OUT + '/pizza-4-day.png' });
+
+/** Taps a station and waits until the cook's hand is what `want` says (the chef walks first). */
+const tap = async (station, want) => {
+  await p.evaluate((s) => window.__act({ station: s }), station);
+  await p.waitForFunction((w) => JSON.stringify(window.__diner()?.cooks[0]?.hand ?? null).includes(w), want, { timeout: 30000 });
+};
+const order = await p.evaluate(() => {
+  const i = window.__diner().guests.findIndex((g) => g !== null && g.state === 'waiting');
+  return { seat: i, needs: window.__diner().guests[i].dishes[0].needs, id: window.__diner().guests[i].dishes[0].id };
+});
+await tap('plate-1', '"plate"');
+for (const ing of order.needs) await tap(`crate-${ing}`, `"${ing}"`);
+await p.screenshot({ path: OUT + '/pizza-5-raw.png' });
+await p.evaluate(() => window.__act({ station: 'oven-1' }));
+await p.waitForFunction(() => window.__diner()?.state.get('oven-1')?.plate !== null, null, { timeout: 30000 });
+check(`the raw ${order.id} went into the oven`, await p.evaluate(() => window.__diner().cooks[0].hand === null));
+await p.waitForTimeout(2500);
+await p.screenshot({ path: OUT + '/pizza-6-baking.png' });
+await p.waitForFunction(() => window.__diner()?.state.get('oven-1')?.bake === 'baked', null, { timeout: 30000 });
+await tap('oven-1', '"baked"');
+await p.screenshot({ path: OUT + '/pizza-7-baked.png' });
+const coins = await p.evaluate(() => window.__diner().coins);
+await p.evaluate((seat) => window.__act({ seat }), order.seat);
+await p.waitForFunction((c) => window.__diner().coins > c, coins, { timeout: 30000 }).catch(() => undefined);
+const paid = await p.evaluate(() => window.__diner().coins);
+check(`serving the baked ${order.id} pays (${coins} → ${paid})`, paid > coins);
+await p.waitForTimeout(800);
+await p.screenshot({ path: OUT + '/pizza-8-served.png' });
+check('no page errors', !out.some((l) => l.startsWith('PAGEERROR')));
+await b.close();
+console.log(out.join('\n'));

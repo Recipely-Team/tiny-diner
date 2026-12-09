@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { C, mesh, outline, toon } from '@presentation/world/materials';
-import type { Ing, Item } from '@domain/rules';
+import type { Bake, Ing, Item } from '@domain/rules';
+import { pizzaItem, pizzaModel } from '@presentation/world/pizza-food';
 import { hasModel, heightOf, model, type ModelName } from '@presentation/world/models';
 
 /**
@@ -100,7 +101,7 @@ const wholeTomato = (): THREE.Object3D => {
 };
 
 /** Which pack model shows an item (and how wide it is), when the pack loaded. */
-const PACK: Readonly<Record<Ing, (state: Item['state']) => readonly [ModelName, number]>> = {
+const PACK: Readonly<Partial<Record<Ing, (state: Item['state']) => readonly [ModelName, number]>>> = {
   bun: () => ['food_ingredient_bun', 0.6],
   patty: (st) => [st === 'burnt' ? 'food_ingredient_burger_trash' : st === 'cooked' ? 'food_ingredient_burger_cooked' : 'food_ingredient_burger_uncooked', 0.58],
   cheese: () => ['food_ingredient_cheese_slice', 0.56],
@@ -110,7 +111,9 @@ const PACK: Readonly<Record<Ing, (state: Item['state']) => readonly [ModelName, 
 
 /** The pack's model for an item, centred on y = 0 like the shapes it replaces (null without the pack). */
 const packItem = (it: Item): THREE.Object3D | null => {
-  const [name, w] = PACK[it.ing](it.state);
+  const pick = PACK[it.ing];
+  if (pick === undefined) return null;
+  const [name, w] = pick(it.state);
   if (!hasModel(name)) return null;
   const m = model(name, w, 'width');
   m.position.y = -heightOf(m) / 2;
@@ -140,13 +143,19 @@ export const itemModel = (it: Item): THREE.Object3D => {
       return it.state === 'chopped' ? lettuceLeaf() : wholeLettuce();
     case 'tomato':
       return it.state === 'chopped' ? tomatoSlices() : wholeTomato();
+    case 'dough':
+    case 'sauce':
+    case 'mushroom':
+    case 'pepper':
+      return pizzaItem(it);
   }
 };
 
-const LAYER_H: Record<Ing, number> = { bun: 0.11, patty: 0.1, cheese: 0.035, lettuce: 0.05, tomato: 0.055 };
+const LAYER_H: Record<Ing, number> = { bun: 0.11, patty: 0.1, cheese: 0.035, lettuce: 0.05, tomato: 0.055, dough: 0.07, sauce: 0.05, mushroom: 0.05, pepper: 0.05 };
 
-/** A plate with its contents stacked. Salad (no bun) is heaped instead of stacked. */
-export const plateModel = (contents: readonly Ing[]): THREE.Group => {
+/** A plate with its contents stacked (salad heaped, no bun); a plate with dough carries a whole pizza. */
+export const plateModel = (contents: readonly Ing[], bake?: Bake): THREE.Group => {
+  if (contents.includes('dough')) return pizzaPlate(contents, bake);
   if (hasModel('plate') && hasModel('food_ingredient_bun_bottom') && hasModel('food_ingredient_bun_top')) return packPlate(contents);
   const g = new THREE.Group();
   const plate = mesh(G('plate', () => new THREE.CylinderGeometry(0.44, 0.36, 0.06, 28)), C.plate, { outline: 0.025 });
@@ -187,11 +196,22 @@ const packPlate = (contents: readonly Ing[]): THREE.Group => {
   for (const ing of contents) {
     if (ing === 'bun') put(model('food_ingredient_bun_bottom', 0.6, 'width'));
     else {
-      const [name, w] = PACK[ing](ing === 'patty' ? 'cooked' : ing === 'lettuce' || ing === 'tomato' ? 'chopped' : 'raw');
+      const pick = PACK[ing];
+      if (pick === undefined) continue;
+      const [name, w] = pick(ing === 'patty' ? 'cooked' : ing === 'lettuce' || ing === 'tomato' ? 'chopped' : 'raw');
       put(model(name, w, 'width'));
     }
   }
   if (hasBun) put(model('food_ingredient_bun_top', 0.62, 'width'));
+  return g;
+};
+
+/** An empty plate with the pizza on it (raw, baked or burnt). */
+const pizzaPlate = (contents: readonly Ing[], bake?: Bake): THREE.Group => {
+  const g = plateModel([]);
+  const pizza = pizzaModel(contents, bake);
+  pizza.position.y = hasModel('plate') ? heightOf(g) * 0.6 : 0.06;
+  g.add(pizza);
   return g;
 };
 

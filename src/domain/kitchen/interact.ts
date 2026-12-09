@@ -1,5 +1,5 @@
 import type { Hand } from '@domain/diner-snap';
-import { CHOP_SEC, GRILL, addToPlate, canAddToPlate, needsChop, needsGrill, type Ing } from '@domain/rules';
+import { CHOP_SEC, GRILL, addToPlate, canAddToPlate, canBake, needsChop, needsGrill, type Bake, type Ing } from '@domain/rules';
 import type { StationInfo, StationState } from './station-state';
 
 /** What the presentation does after a tap (sound, chef animation, a puff, a redraw). */
@@ -25,12 +25,17 @@ export interface InteractResult {
  *   its bun/cheese, an empty grill takes back a cooked patty (it keeps cooking toward burnt), the
  *   empty board takes back chopped veg.
  * - **Trash** takes the top ingredient off a plate (one tap, one item); an item in hand is thrown away.
+ * - **Oven (pizza place):** takes a raw pizza on its plate (anything with dough) and bakes it whole;
+ *   tapped with empty hands once it is baked (or burnt), it gives the plate back. A baked pizza takes
+ *   no more toppings and gives none back; the bin throws a baked or burnt pizza away whole, plate kept.
  */
 export const interact = (s: StationInfo, st: StationState, h: Hand): InteractResult => {
   const same = (effect: Effect): InteractResult => ({ hand: h, station: st, effect, redraw: false });
   const done = (hand: Hand, station: StationState, effect: Effect, redraw = true): InteractResult => ({ hand, station, effect, redraw });
   const plateWith = (contents: Ing[], ing: Ing, from: string): Hand => ({ kind: 'plate', contents: addToPlate(contents, ing), from });
   const plateWithout = (contents: Ing[], ing: Ing, from: string): Hand => ({ kind: 'plate', contents: contents.filter((x) => x !== ing), from });
+  const held = (contents: Ing[], from: string, bake: Bake | undefined): Hand => (bake === undefined ? { kind: 'plate', contents, from } : { kind: 'plate', contents, from, bake });
+  if (h?.kind === 'plate' && h.bake !== undefined && (s.kind === 'crate' || s.kind === 'grill' || s.kind === 'board')) return same('nope');
   switch (s.kind) {
     case 'crate': {
       const ing = s.ing as Ing;
@@ -56,13 +61,34 @@ export const interact = (s: StationInfo, st: StationState, h: Hand): InteractRes
       return same('nope');
     }
     case 'plate': {
-      if (st.plate === null) return h?.kind === 'plate' ? done(null, { ...st, plate: h.contents }, 'click') : same('nope');
-      if (h === null) return done({ kind: 'plate', contents: st.plate, from: s.id }, { ...st, plate: null }, 'click');
-      if (h.kind === 'item' && canAddToPlate(st.plate, h.item)) return done(null, { ...st, plate: addToPlate(st.plate, h.item.ing) }, 'ingredient');
+      if (st.plate === null) return h?.kind === 'plate' ? done(null, withBake({ ...st, plate: h.contents }, h.bake), 'click') : same('nope');
+      if (h === null) return done(held(st.plate, s.id, st.bake), withBake({ ...st, plate: null }, undefined), 'click');
+      if (h.kind === 'item' && st.bake === undefined && canAddToPlate(st.plate, h.item)) return done(null, { ...st, plate: addToPlate(st.plate, h.item.ing) }, 'ingredient');
+      return same('nope');
+    }
+    case 'oven': {
+      if (st.plate === null && h?.kind === 'plate' && canBake(h.contents, h.bake)) return done(null, { ...st, plate: h.contents, from: h.from, grillT: 0 }, 'sizzle');
+      if (st.plate !== null && st.bake !== undefined && h === null) return done(held(st.plate, st.from ?? s.id, st.bake), emptyOven(st), 'click');
       return same('nope');
     }
     case 'trash':
       if (h === null || (h.kind === 'plate' && h.contents.length === 0)) return same('nope');
+      if (h.kind === 'plate' && h.bake !== undefined) return done({ kind: 'plate', contents: [], from: h.from }, st, 'trash', false);
       return done(h.kind === 'plate' ? { kind: 'plate', contents: h.contents.slice(0, -1), from: h.from } : null, st, 'trash', false);
   }
+};
+
+/** A station with `bake` set, or without the key when there is none (snapshots compare as JSON). */
+const withBake = (st: StationState, bake: Bake | undefined): StationState => {
+  const next = { ...st };
+  delete next.bake;
+  return bake === undefined ? next : { ...next, bake };
+};
+
+/** An oven after its pizza came out. */
+const emptyOven = (st: StationState): StationState => {
+  const next = { ...st, plate: null, grillT: 0 };
+  delete next.bake;
+  delete next.from;
+  return next;
 };

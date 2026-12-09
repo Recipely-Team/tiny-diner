@@ -142,7 +142,7 @@ export class Diner {
     if (hand === null) c.chef.hold(null);
     else if (hand.kind === 'item') c.chef.hold(itemModel(hand.item));
     else {
-      const m = plateModel(hand.contents);
+      const m = plateModel(hand.contents, hand.bake);
       m.scale.setScalar(0.85);
       c.chef.hold(m);
     }

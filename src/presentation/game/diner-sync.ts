@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { DinerSnap } from '@domain/diner-snap';
-import { RECIPES, type Ing, type Item } from '@domain/rules';
+import { RECIPES, type Bake, type Ing, type Item } from '@domain/rules';
 import { Guest } from '@presentation/world/guests';
 import type { Diner } from './diner';
 import { drawStation } from './diner-stations';
@@ -11,8 +11,13 @@ import { drawStation } from './diner-stations';
  * mirrors it while local animation fills the gaps.
  */
 export const snapOf = (d: Diner): DinerSnap => {
-  const stations: Record<string, { item: Item | null; plate: Ing[] | null; chopT: number }> = {};
-  for (const [id, st] of d.state) stations[id] = { item: st.item, plate: st.plate, chopT: Math.round(st.chopT * 10) / 10 };
+  const stations: Record<string, { item: Item | null; plate: Ing[] | null; chopT: number; bake?: Bake; grillT?: number }> = {};
+  for (const [id, st] of d.state) {
+    // Pizza: a plate's or oven's bake, and an oven's clock (the guest's ring); burger snapshots are unchanged.
+    const bake = st.bake === undefined ? {} : { bake: st.bake };
+    const clock = id.startsWith('oven-') && st.plate !== null ? { grillT: Math.round(st.grillT * 10) / 10 } : {};
+    stations[id] = { item: st.item, plate: st.plate, chopT: Math.round(st.chopT * 10) / 10, ...bake, ...clock };
+  }
   const r2 = (n: number): number => Math.round(n * 100) / 100;
   return {
     v: 1,
@@ -55,8 +60,10 @@ export const applySnap = (d: Diner, s: DinerSnap): void => {
     const ss = s.stations[st.id];
     const mine = d.state.get(st.id);
     if (ss === undefined || mine === undefined) continue;
-    const changed = JSON.stringify(ss.item) !== JSON.stringify(mine.item) || JSON.stringify(ss.plate) !== JSON.stringify(mine.plate);
-    d.state.set(st.id, { ...mine, item: ss.item, plate: ss.plate, chopT: ss.chopT });
+    const changed = JSON.stringify(ss.item) !== JSON.stringify(mine.item) || JSON.stringify(ss.plate) !== JSON.stringify(mine.plate) || ss.bake !== mine.bake;
+    const rest = { ...mine };
+    delete rest.bake;
+    d.state.set(st.id, { ...rest, item: ss.item, plate: ss.plate, chopT: ss.chopT, ...(ss.bake === undefined ? {} : { bake: ss.bake }), ...(ss.grillT === undefined ? {} : { grillT: ss.grillT }) });
     if (changed) drawStation(d, st);
   }
   for (let i = 0; i < d.guests.length; i++) {

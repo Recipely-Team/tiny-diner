@@ -1,3 +1,4 @@
+import type { Place } from '@domain/places';
 import type { Diner } from '@presentation/game/diner';
 import type { CoopPlayer, CoopSession } from '@domain/coop';
 import { Progress } from '@root/composition';
@@ -15,6 +16,8 @@ export const S = {
   /** Easy / normal / hard (saved); the host's mode applies to a co-op day. */
   difficulty: Progress.get().mode,
   selectedDay: 1,
+  /** The restaurant whose days the inside menu shows (the burger place, or the bought pizza place). */
+  place: 'burger' as Place,
   /** The garden is live (beds tappable, their bubbles shown): in the yard and its plant picker. */
   gardenOpen: false,
   /** The yard hub is showing: place labels drawn, taps walk the chef (screens/title.ts). */

@@ -5,8 +5,12 @@
  *   are chopped; buns and cheese are ready as they come.
  * - **Plates:** hold each ingredient at most once; only ready items go on a plate.
  * - **Orders:** a plate matches a recipe when it holds exactly the recipe's ingredients.
+ * - **Pizza place:** a pizza is built raw on a plate (dough, sauce, cheese, chopped mushroom and
+ *   pepper) and the oven bakes the WHOLE pizza (`Bake`); an oven recipe matches only a baked pizza.
  */
-export type Ing = 'bun' | 'patty' | 'cheese' | 'lettuce' | 'tomato';
+export type Ing = 'bun' | 'patty' | 'cheese' | 'lettuce' | 'tomato' | 'dough' | 'sauce' | 'mushroom' | 'pepper';
+/** How far the oven took a whole pizza: absent while raw. */
+export type Bake = 'baked' | 'burnt';
 export type ItemState = 'raw' | 'chopped' | 'cooked' | 'burnt';
 
 export interface Item {
@@ -19,6 +23,8 @@ export interface Recipe {
   readonly name: string;
   readonly needs: readonly Ing[];
   readonly price: number;
+  /** Baked whole in the pizza oven before it is served. */
+  readonly oven?: boolean;
 }
 
 export const RECIPES: Readonly<Record<string, Recipe>> = {
@@ -31,19 +37,30 @@ export const RECIPES: Readonly<Record<string, Recipe>> = {
   cheesesalad: { id: 'cheesesalad', name: 'Cheese Salad', needs: ['cheese', 'lettuce', 'tomato'], price: 16 },
   garden: { id: 'garden', name: 'Garden Melt', needs: ['bun', 'cheese', 'lettuce', 'tomato'], price: 18 },
   classic: { id: 'classic', name: 'Classic Burger', needs: ['bun', 'patty', 'lettuce', 'tomato'], price: 19 },
+  cheesybread: { id: 'cheesybread', name: 'Cheesy Bread', needs: ['dough', 'cheese'], price: 13, oven: true },
+  marinara: { id: 'marinara', name: 'Marinara', needs: ['dough', 'sauce'], price: 13, oven: true },
+  margherita: { id: 'margherita', name: 'Margherita', needs: ['dough', 'sauce', 'cheese'], price: 18, oven: true },
+  funghi: { id: 'funghi', name: 'Mushroom Pizza', needs: ['dough', 'sauce', 'cheese', 'mushroom'], price: 23, oven: true },
+  pepperpie: { id: 'pepperpie', name: 'Pepper Pizza', needs: ['dough', 'sauce', 'cheese', 'pepper'], price: 23, oven: true },
+  supreme: { id: 'supreme', name: 'Veggie Supreme', needs: ['dough', 'sauce', 'cheese', 'mushroom', 'pepper'], price: 30, oven: true },
+  forest: { id: 'forest', name: 'Forest Bianca', needs: ['dough', 'cheese', 'mushroom'], price: 18, oven: true },
 };
 
 /** A VIP guest pays double but waits only this share of the day's patience. */
 export const VIP_PATIENCE = 0.7;
 
 /** Order in which a plate's contents are stacked (bottom bun first, top bun last). */
-export const STACK_ORDER: readonly Ing[] = ['bun', 'patty', 'cheese', 'lettuce', 'tomato'];
+export const STACK_ORDER: readonly Ing[] = ['dough', 'bun', 'patty', 'sauce', 'cheese', 'lettuce', 'tomato', 'mushroom', 'pepper'];
+/** Most ingredients on one plate (a Deluxe, a Veggie Supreme). */
+export const PLATE_MAX = 5;
 
 export const GRILL = { cookSec: 4, burnSec: 11 } as const;
 export const CHOP_SEC = 0.9;
+/** The pizza oven: a whole pizza bakes, then burns if it is left in. */
+export const OVEN = { bakeSec: 6, burnSec: 15 } as const;
 
 /** What a raw ingredient becomes at a station, or null if it does not belong there. */
-export const needsChop = (ing: Ing): boolean => ing === 'lettuce' || ing === 'tomato';
+export const needsChop = (ing: Ing): boolean => ing === 'lettuce' || ing === 'tomato' || ing === 'mushroom' || ing === 'pepper';
 export const needsGrill = (ing: Ing): boolean => ing === 'patty';
 
 /** Ready to go on a plate. */
@@ -57,13 +74,19 @@ export const isReady = (it: Item): boolean => {
 /** The state of a patty after `t` seconds on the grill. */
 export const grillState = (t: number): ItemState => (t >= GRILL.burnSec ? 'burnt' : t >= GRILL.cookSec ? 'cooked' : 'raw');
 
-export const canAddToPlate = (plate: readonly Ing[], it: Item): boolean => isReady(it) && !plate.includes(it.ing) && plate.length < STACK_ORDER.length;
+export const canAddToPlate = (plate: readonly Ing[], it: Item): boolean => isReady(it) && !plate.includes(it.ing) && plate.length < PLATE_MAX;
 
 export const addToPlate = (plate: readonly Ing[], ing: Ing): Ing[] =>
   [...plate, ing].sort((a, b) => STACK_ORDER.indexOf(a) - STACK_ORDER.indexOf(b));
 
-export const matches = (plate: readonly Ing[], r: Recipe): boolean =>
-  plate.length === r.needs.length && r.needs.every((n) => plate.includes(n));
+export const matches = (plate: readonly Ing[], r: Recipe, bake?: Bake): boolean =>
+  plate.length === r.needs.length && r.needs.every((n) => plate.includes(n)) && (r.oven === true ? bake === 'baked' : bake === undefined);
+
+/** The state of a whole pizza after `t` seconds in the oven (undefined: still raw). */
+export const bakeState = (t: number): Bake | undefined => (t >= OVEN.burnSec ? 'burnt' : t >= OVEN.bakeSec ? 'baked' : undefined);
+
+/** A plate the oven takes: raw, with dough on it. */
+export const canBake = (plate: readonly Ing[], bake?: Bake): boolean => bake === undefined && plate.includes('dough');
 
 /** Coins for a served order: the price plus a tip of up to 60 % for a short wait; a VIP pays double. */
 export const payFor = (r: Recipe, patienceLeft: number, vip = false): { price: number; tip: number } => {
