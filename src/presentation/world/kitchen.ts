@@ -9,6 +9,7 @@ import { packCrate, packExtras, packJars } from '@presentation/world/kitchen-pro
 import { KITCHEN_COL, buildKitchenShell } from '@presentation/world/kitchen-shell';
 import { buildKitchenDecor } from '@presentation/world/kitchen-decor';
 import { buildOven, buildPeel } from '@presentation/world/oven';
+import { buildPizzaDecor } from '@presentation/world/pizza-decor';
 import { mergeStatic } from '@presentation/world/merge-static';
 import type { StationKind } from '@domain/kitchen/station-state';
 import type { Place } from '@domain/places';
@@ -201,7 +202,9 @@ export const buildKitchen = (): Kitchen => {
     const oven = buildOven(pizza.group, x, topY, backZ);
     pizza.stations.push(makeStation(pizza.group, { id: `oven-${i + 1}`, kind: 'oven', top: oven.top, approach: new THREE.Vector3(x, 0, backZ + 1.05), glow: oven.glow }));
   }
-  packExtras(root, COUNTER_H);
+  // Ketchup and mustard at the burger place; checked cloths, pizza boxes, oil and basil at the pizza place.
+  packExtras(burger.group, COUNTER_H);
+  buildPizzaDecor(pizza.group, COUNTER_H);
   // Cute little things: a coffee machine, mugs, utensils, herbs, a pot and a kettle (`kitchen-decor.ts`).
   buildKitchenDecor(root, COUNTER_H);
 
