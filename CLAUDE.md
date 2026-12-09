@@ -4,17 +4,17 @@ A cozy 3D cooking game (Three.js, TypeScript, Vite) starring the Recipely chef. 
 on Cloudflare Pages, opened inside the Recipely app (landscape). Not part of the Recipely app repo.
 
 ## Layout
-- `src/game/` — `rules.ts` (pure, unit-tested: grill, plates, recipes, pay, days, upgrades) and
-  `diner.ts` (one day: stations, carrying, serving, guests, clock, guide).
-- `src/world/` — the diorama from primitives: kitchen, chef, guests, food, materials (toon ramp,
-  inverted-hull outlines, instanced floor).
-- `src/ui/` — DOM HUD over the canvas (bubbles follow guests; order bubbles and cooking rings are tappable).
-- `src/systems/` — `game-kit.ts` (Recipely host bridge), `sfx.ts`.
-- `src/main.ts` — renderer, camera fit, input, the frame loop.
-- `docs/research/` — performance and multiplayer research with sources.
+Clean Architecture layers like the Recipely app — see `docs/architecture.md`:
+- `src/domain/` — pure rules and types (no three.js, no DOM).
+- `src/application/` — `ProgressStore` (the user's one save on games-api.recipely.net) and ports.
+- `src/infrastructure/` — adapters: games API, device store, launch identity, rooms WebSocket, Game Kit, Web Audio.
+- `src/presentation/` — three.js world, HUD, screens, input, frame loop, i18n; `game/diner.ts` (one day).
+- `src/composition.ts` — the composition root; `src/main.ts` — host bridge and start.
+- `docs/` — architecture, garden spec, research.
 
 ## Commands
-`npm run dev` · `npm test` · `npm run typecheck` · `npm run build` · deploy: see the `recipely-host` skill.
+`npm run dev` · `npm run check` (typecheck + lint + structure + tests) · `npm run build` (runs check first) · deploy: see the `recipely-host` skill.
+End-to-end (real browsers, not in `check`): `tests/e2e/*.mjs`, run with `PLAYWRIGHT=../recipely-tests/node_modules/playwright/index.mjs node tests/e2e/<name>.mjs` against `npm run dev -- --port 5191`, the rooms worker (`cd worker && npm run dev -- --inspector-port 9230`: two local workers both want debugger port 9229 and the second one dies) and, for saves / garden / market, the games API (`cd ../recipely-chefs-diner/worker && npm run dev -- --port 8787`); or `URL=https://tiny-diner.recipely.net/` for the live game. Suites: garden, market, invite, remote, coop-say, coop.
 
 ## Rules
 - **Measure performance changes** (frame time, `renderer.info` draw calls) before and after — `three-performance` skill.

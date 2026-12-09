@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { mergeProgress, type Progress } from '../src/game/progress-merge';
+import { mergeProgress, type Progress } from '@domain/progress-merge';
 
-const base: Progress = { best: {}, wallet: 0, owned: [], decor: [], mode: 'normal', name: '' };
+const base: Progress = { best: {}, wallet: 0, owned: [], decor: [], mode: 'normal', name: '', cookbook: {} };
 
 describe('progress saved on two devices', () => {
   it('keeps the best stars and every item from both, and the latest wallet', () => {

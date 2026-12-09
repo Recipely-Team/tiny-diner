@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../src/systems/sfx', () => ({ Sfx: new Proxy({}, { get: () => () => undefined }) }));
-vi.mock('../src/systems/game-kit', () => ({ GameKit: { haptic: () => undefined, isHosted: () => false } }));
+// The composition root wires real infrastructure (Web Audio, postMessage); the simulation test needs none.
+vi.mock('@root/composition', () => ({ Sfx: new Proxy({}, { get: () => () => undefined }), GameKit: { haptic: () => undefined, isHosted: () => false } }));
 
-const { buildKitchen } = await import('../src/world/kitchen');
-const { Diner } = await import('../src/game/diner');
-const { DAYS } = await import('../src/game/rules');
+const { buildKitchen } = await import('@presentation/world/kitchen');
+const { Diner } = await import('@presentation/game/diner');
+const { DAYS, RECIPES } = await import('@domain/rules');
+const { Guest } = await import('@presentation/world/guests');
 
 const events = { coins: () => undefined, end: () => undefined };
 const run = (d: InstanceType<typeof Diner>, seconds: number): void => {
@@ -43,6 +44,26 @@ describe('co-op mirror', () => {
       expect(mirror.cooks[i]?.chef.root.position.distanceTo(c.chef.root.position)).toBeLessThan(0.1);
     }
     expect(mirror.coins).toBe(host.coins);
+  });
+
+  it('mirrors a team order: both dishes, and the one already served', () => {
+    const day = DAYS[0];
+    const burger = RECIPES['burger'];
+    const salad = RECIPES['salad'];
+    if (day === undefined || burger === undefined || salad === undefined) throw new Error('no data');
+    const host = new Diner(new THREE.Scene(), buildKitchen(), day, events);
+    const mirror = new Diner(new THREE.Scene(), buildKitchen(), day, events);
+    mirror.mirror = true;
+    const spot = host.kitchen.seats[0]?.spot ?? new THREE.Vector3();
+    const g = new Guest(burger, 40, 0, spot, 0, false, salad);
+    g.id = 99;
+    host.seatGuest(g, 0);
+    mirror.apply(host.snap());
+    expect(mirror.guests[0]?.dishes.map((r) => r.id)).toEqual(['burger', 'salad']);
+    g.got = 0b01;
+    mirror.apply(host.snap());
+    expect(mirror.guests[0]?.got).toBe(0b01);
+    expect(mirror.guests[0]?.order.id).toBe('salad');
   });
 
   it('never runs the day on a mirror (no guests spawn, the clock does not tick)', () => {

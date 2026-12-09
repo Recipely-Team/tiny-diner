@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, DIFFICULTY, GRILL, RECIPES, UPGRADES, VIP_PATIENCE, withDifficulty, addToPlate, canAddToPlate, grillState, isReady, matches, modsFor, payFor, pickOrder, starsFor, streakBonus } from '../src/game/rules';
-import { withPlayers, type DayConfig } from '../src/game/rules';
+import { DAYS, DIFFICULTY, GRILL, RECIPES, UPGRADES, VIP_PATIENCE, withDifficulty, addToPlate, canAddToPlate, grillState, isReady, matches, modsFor, payFor, pickOrder, starsFor, streakBonus } from '@domain/rules';
+import { withPlayers, type DayConfig } from '@domain/rules';
 
 describe('Tiny Diner rules', () => {
   it('grills a patty from raw to cooked to burnt', () => {
@@ -89,6 +89,16 @@ describe('Tiny Diner meta', () => {
     expect(VIP_PATIENCE).toBeLessThan(1);
   });
 
+  it('relaxed is gentler than easy on every day (patience, guest pace, goals)', () => {
+    for (const d of DAYS) {
+      const relaxed = withDifficulty(d, 'relaxed');
+      const easy = withDifficulty(d, 'easy');
+      expect(relaxed.patience).toBeGreaterThan(easy.patience);
+      expect(relaxed.every).toBeGreaterThan(easy.every);
+      expect(relaxed.goals[0]).toBeLessThanOrEqual(easy.goals[0]);
+    }
+  });
+
   it('easy gives more patience, slower guests and lower goals; hard the opposite; normal is unchanged', () => {
     const d = DAYS[3]!;
     const easy = withDifficulty(d, 'easy');
@@ -99,7 +109,7 @@ describe('Tiny Diner meta', () => {
     expect(easy.goals[2]).toBeLessThan(d.goals[2]);
     expect(hard.patience).toBeLessThan(d.patience);
     expect(hard.goals[0]).toBeGreaterThan(d.goals[0]);
-    for (const mode of Object.keys(DIFFICULTY) as ('easy' | 'normal' | 'hard')[]) {
+    for (const mode of Object.keys(DIFFICULTY) as (keyof typeof DIFFICULTY)[]) {
       const g = withDifficulty(d, mode).goals;
       expect(g[0] < g[1] && g[1] < g[2]).toBe(true);
     }
@@ -117,5 +127,39 @@ describe('withPlayers', () => {
     expect(four.goals[0]).toBeGreaterThan(day.goals[0] * 2.5);
     expect(four.seats).toBe(5);
     expect(withPlayers(day, 2).seats).toBe(3);
+  });
+});
+
+describe('fresh produce from the farm', () => {
+  it('uses one of each crop a dish needs while the stock lasts', async () => {
+    const { RECIPES, takeFresh, canUseFresh } = await import('@domain/rules');
+    const stock = { lettuce: 1, wheat: 5 };
+    const veggie = RECIPES['veggie']!;
+    expect(canUseFresh(veggie, stock)).toBe(true);
+    expect(takeFresh(veggie, stock)).toEqual({ wheat: 1, lettuce: 1 });
+    expect(takeFresh(veggie, stock)).toEqual({ wheat: 1 });
+    expect(stock).toEqual({ lettuce: 0, wheat: 3 });
+    expect(canUseFresh(RECIPES['burger']!, { lettuce: 2 })).toBe(false);
+  });
+});
+
+describe('tips jar (as the game shows it)', () => {
+  it('builds up on server time, capped', async () => {
+    const { tipsIn, tipsFill } = await import('@domain/tips');
+    const t = { since: 1_000, perMinute: 0.3, capMs: 4 * 3_600_000 };
+    expect(tipsIn(t, 1_000 + 60 * 60_000)).toBe(18);
+    expect(tipsIn(t, 1_000 + 99 * 3_600_000)).toBe(72);
+    expect(tipsFill(t, 1_000 + 2 * 3_600_000)).toBe(0.5);
+    expect(tipsIn({ ...t, since: 0 }, 5_000)).toBe(0);
+  });
+});
+
+describe('star gifts', () => {
+  it('every 6 stars in total unlocks the next decor piece not owned yet', async () => {
+    const { giftsFor, totalStars } = await import('@domain/rewards');
+    expect(totalStars({ 1: 3, 2: 2 })).toBe(5);
+    expect(giftsFor(5, 6, ['plant', 'clock', 'rug'], ['plant'])).toEqual(['clock']);
+    expect(giftsFor(6, 8, ['plant', 'clock'], [])).toEqual([]);
+    expect(giftsFor(4, 13, ['plant', 'clock', 'rug'], [])).toEqual(['plant', 'clock']);
   });
 });

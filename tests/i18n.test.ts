@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOGUES, setLocale, t } from '../src/i18n';
-import { en } from '../src/i18n/locales/en';
-import { DAYS, RECIPES, UPGRADES } from '../src/game/rules';
+import { CATALOGUES, setLocale, t } from '@presentation/i18n';
+import { en } from '@presentation/i18n/locales/en';
+import { DAYS, RECIPES, UPGRADES } from '@domain/rules';
 
 const holes = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '').sort();
 

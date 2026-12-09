@@ -30,10 +30,19 @@ export interface Player {
   readonly look?: Readonly<Record<string, string>>;
 }
 
+/** Quick pings (ROADMAP §7.2 R5): fixed phrases only, no free chat — family-safe, every language. */
+export const SAYS = ['help', 'onit', 'thanks', 'nice'] as const;
+
 export type ClientMsg =
   | { readonly t: 'intent'; readonly station?: string; readonly seat?: number }
   | { readonly t: 'state'; readonly s: unknown }
-  | { readonly t: 'event'; readonly e: unknown };
+  | { readonly t: 'event'; readonly e: unknown }
+  | { readonly t: 'say'; readonly w: (typeof SAYS)[number] }
+  /** Town co-op (2026-11-27): where this player's chef stands in the town, and which way it faces. */
+  | { readonly t: 'pos'; readonly x: number; readonly z: number; readonly r: number; readonly sit?: boolean };
+
+/** How far from the town's middle a position may be (the valley is about 60 across). */
+export const POS_LIMIT = 80;
 
 /** Parses and checks one client message; null when it is not something the room relays. */
 export const parseClientMsg = (raw: string): ClientMsg | null => {
@@ -54,14 +63,26 @@ export const parseClientMsg = (raw: string): ClientMsg | null => {
   }
   if (m['t'] === 'state' && 's' in m) return { t: 'state', s: m['s'] };
   if (m['t'] === 'event' && 'e' in m) return { t: 'event', e: m['e'] };
+  if (m['t'] === 'pos') {
+    const num = (k: string, lim: number): number | null => (typeof m[k] === 'number' && Number.isFinite(m[k]) && Math.abs(m[k]) <= lim ? Math.round(m[k] * 100) / 100 : null);
+    const x = num('x', POS_LIMIT);
+    const z = num('z', POS_LIMIT);
+    const r = num('r', 10);
+    if (x === null || z === null || r === null) return null;
+    return m['sit'] === true ? { t: 'pos', x, z, r, sit: true } : { t: 'pos', x, z, r };
+  }
+  const w = SAYS.find((x) => x === m['w']);
+  if (m['t'] === 'say' && w !== undefined) return { t: 'say', w };
   return null;
 };
 
 /**
  * Who gets a message: host state/events go to every guest; a guest's intent goes to the host
- * only, tagged with the guest's seat; anything else is dropped.
+ * only, tagged with the guest's seat; a quick ping and a town position go to everyone else, tagged
+ * with the sender's seat; anything else is dropped.
  */
-export const route = (from: Player, msg: ClientMsg): { to: 'guests' | 'host'; payload: object } | null => {
+export const route = (from: Player, msg: ClientMsg): { to: 'guests' | 'host' | 'others'; payload: object } | null => {
+  if (msg.t === 'say' || msg.t === 'pos') return { to: 'others', payload: { ...msg, from: from.seat } };
   if (from.seat === 0) return msg.t === 'intent' ? null : { to: 'guests', payload: msg };
   return msg.t === 'intent' ? { to: 'host', payload: { ...msg, from: from.seat } } : null;
 };

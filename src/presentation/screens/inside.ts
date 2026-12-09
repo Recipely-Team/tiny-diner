@@ -1,0 +1,138 @@
+import * as THREE from 'three';
+import { Progress, Sfx } from '@root/composition';
+import { t as tx } from '@presentation/i18n';
+import { DAYS, type DayConfig, type Difficulty } from '@domain/rules';
+import { dressCooks, titleChef } from '@presentation/app/chefs';
+import { readBest, walletHtml } from '@presentation/app/farm';
+import { tipsIn } from '@domain/tips';
+import { showLobby, showTogether } from '@presentation/screens/coop';
+import { hud, reserveRoom, scene, setCameraMode } from '@presentation/app/stage';
+import { S } from '@presentation/app/state';
+import { showIntro } from '@presentation/screens/day';
+import { showCookbook } from '@presentation/screens/cookbook';
+import { standUp } from '@presentation/screens/walk';
+import { leaveWorld, showPlaces, showTitle } from '@presentation/screens/title';
+import { MENU_ICON } from '@presentation/ui/icons';
+
+/**
+ * Inside the burger place (2026-11-28, owner: "start the game in the burger place, there might be a
+ * go-to-town button"; "the diner menu should be seen inside the diner"; "when we touch the diner we
+ * should go inside"): the game opens here, in the kitchen, with the day menu beside it.
+ *
+ * @remarks
+ * - **The menu** sits on the right (landscape) or at the bottom (portrait), and the kitchen camera
+ *   frames the room in the rest of the screen (`reserveRoom`).
+ * - **Explore town** walks out of the door: the town camera picks the chef up outside it.
+ * - The town's burger place (a tap, or the Places menu) walks the chef to the door and comes in here.
+ */
+const KITCHEN_SPOT = new THREE.Vector3(0, 0, -1.6);
+const LOOK_AT = new THREE.Vector3(3, 0, 1);
+
+/** Gives the kitchen the part of the screen the menu does not cover. */
+const frame = (card: HTMLElement): void => {
+  const r = card.getBoundingClientRect();
+  if (r.width === 0) return;
+  const side = window.innerWidth > window.innerHeight;
+  reserveRoom(side ? window.innerWidth - r.left : 0, side ? 0 : window.innerHeight - r.top);
+};
+
+/** Leaving the burger place's room: the kitchen gets the whole screen back (a day, or the town). */
+export const leaveInside = (): void => {
+  S.inside = false;
+  reserveRoom(0, 0);
+};
+
+/** The burger place's room and its day menu. `quiet` redraws it without the card's pop-in. */
+export const showInside = (quiet = false): void => {
+  leaveWorld();
+  hud.clearBubbles();
+  hud.showPlaying(false);
+  S.inside = true;
+  setCameraMode('room');
+  standUp();
+  titleChef.stop();
+  titleChef.root.position.copy(KITCHEN_SPOT);
+  titleChef.face(LOOK_AT);
+  scene.add(titleChef.root);
+  dressCooks();
+  titleChef.wear(S.myLook);
+  const best = readBest();
+  const unlocked = Math.min(DAYS.length, Math.max(1, ...Object.keys(best).map((k) => Number(k) + 1)));
+  S.selectedDay = Math.min(S.selectedDay, unlocked);
+  const days = DAYS.map((d) => {
+    const s = best[d.day] ?? 0;
+    return `<button class="dayb ${d.day === S.selectedDay ? 'sel' : ''}" data-day="${d.day}" ${d.day > unlocked ? 'disabled' : ''}>${d.day}<small>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</small></button>`;
+  }).join('');
+  const modes = (['relaxed', 'easy', 'normal', 'hard'] as const).map((m) => `<button class="modeb ${m === S.difficulty ? 'sel' : ''}" data-mode="${m}">${tx(`mode.${m}`)}</button>`).join('');
+  const isNew = Object.keys(best).length === 0;
+  // The town bar's row, here too (owner 2026-11-28: "this should be reachable inside the store"):
+  // savings, tips to collect, Play together (or the room), Places.
+  const farm = S.visitingDecor === null ? Progress.farm() : null;
+  const tips = farm === null || farm.tips === null ? 0 : tipsIn(farm.tips, Progress.serverNow());
+  const bar = `<div class="inside-bar">${walletHtml()}${tips > 0 ? `<button class="chip" data-tips>${tx('tips.collect', { n: tips })}</button>` : ''}${S.coop === null ? `<button class="chip together" data-together><i>${MENU_ICON.together}</i>${tx('btn.together')}</button>` : `<button class="chip room" data-room><i>${MENU_ICON.together}</i>${S.roomCode}</button>`}<button class="chip places" data-places><i>${MENU_ICON.garden}</i>${tx('btn.places')}</button></div>`;
+  const card = hud.showCard(`${bar}<h1>Tiny Diner</h1>${isNew ? `<p class="pitch">${tx('title.pitch')}</p>` : `<p class="sub">${tx('title.sub')}</p>`}<div class="modes">${modes}</div><div class="days">${days}</div><div class="btns"><button class="btn big" data-go>${tx('btn.open', { n: S.selectedDay })}</button></div><div class="btns"><button class="btn ghost" data-book><i>${MENU_ICON.book}</i>${tx('cookbook.title')}</button><button class="btn" data-town>${tx('btn.explore')}</button></div>`, `title-card inside-card${quiet ? ' still' : ''}`);
+  card.parentElement?.classList.add('inside');
+  frame(card);
+  requestAnimationFrame(() => frame(card));
+  card.querySelector('[data-tips]')?.addEventListener('click', (e) => {
+    (e.currentTarget as HTMLButtonElement).disabled = true;
+    Sfx.unlock();
+    void Progress.collectTips().then((n) => {
+      if (n > 0) {
+        Sfx.win();
+        hud.float(window.innerWidth / 2, window.innerHeight * 0.3, tx('tips.got', { n }), 'big');
+      }
+      showInside(true);
+    });
+  });
+  card.querySelector('[data-together]')?.addEventListener('click', () => {
+    Sfx.unlock();
+    Sfx.click();
+    leaveInside();
+    showTogether();
+  });
+  card.querySelector('[data-room]')?.addEventListener('click', () => {
+    Sfx.click();
+    leaveInside();
+    showLobby(S.roomCode);
+  });
+  card.querySelector('[data-places]')?.addEventListener('click', () => {
+    Sfx.unlock();
+    Sfx.click();
+    leaveInside();
+    showPlaces();
+  });
+  card.querySelector('[data-book]')?.addEventListener('click', () => {
+    Sfx.click();
+    showCookbook(() => showInside());
+  });
+  // A pick updates the card in place (owner: "the days menu flickers").
+  const go = card.querySelector<HTMLButtonElement>('[data-go]');
+  card.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) =>
+    b.addEventListener('click', () => {
+      S.difficulty = b.dataset['mode'] as Difficulty;
+      Progress.update((p) => ({ ...p, mode: S.difficulty }));
+      Sfx.click();
+      card.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('sel', x === b));
+    }),
+  );
+  card.querySelectorAll<HTMLButtonElement>('.dayb').forEach((b) =>
+    b.addEventListener('click', () => {
+      S.selectedDay = Number(b.dataset['day']);
+      Sfx.click();
+      card.querySelectorAll('.dayb').forEach((x) => x.classList.toggle('sel', x === b));
+      if (go !== null) go.textContent = tx('btn.open', { n: S.selectedDay });
+    }),
+  );
+  go?.addEventListener('click', () => {
+    Sfx.unlock();
+    Sfx.click();
+    leaveInside();
+    showIntro(DAYS[S.selectedDay - 1] as DayConfig);
+  });
+  card.querySelector('[data-town]')?.addEventListener('click', () => {
+    Sfx.unlock();
+    Sfx.click();
+    showTitle();
+  });
+};

@@ -129,7 +129,7 @@ export class DinerRoom extends DurableObject<Env> {
       if (other === ws) continue;
       const p = other.deserializeAttachment() as Player | null;
       if (p === null) continue;
-      if ((r.to === 'host') === (p.seat === 0)) send(other, text);
+      if (r.to === 'others' || (r.to === 'host') === (p.seat === 0)) send(other, text);
     }
   }
 

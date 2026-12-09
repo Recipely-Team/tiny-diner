@@ -11,3 +11,10 @@ description: How this game runs inside the Recipely app — Game Kit v1 messages
 - **Launch fragment**: `#t=<10-min Recipely game token>&g=<device guest id>` — read once, then clear the hash. Token claims: `aud = tiny-diner`, `sub` = pairwise player id; verify against `https://api.recipely.net/.well-known/jwks.json`.
 - **Close button room**: when `GameKit.isHosted()`, the app's × sits top-left; the HUD bar starts after it (`.hosted .bar`). Keep the top-left ~64 px free.
 - **Taps**: order bubbles and cooking rings are tappable (they serve / tap their station); keep new HUD bubbles either tappable with a clear action or `pointer-events: none`.
+
+## Deploy safety (2026-11-24 incident)
+Right after a Pages deploy, a request on the custom domain could reach an edge without the new asset; Pages
+answered with the SPA `index.html` (200) under `/assets/*`'s one-year immutable header, and the edge cached
+HTML as the main script → a blank game for players on that edge. Fixed by `public/404.html` (missing assets
+are real 404s now) and a build stamp (`__BUILD__` in vite.config.ts: every deploy gets new asset names).
+**After deploying, check the deployment's own `*.pages.dev` URL first, wait ~1 minute, then the custom domain.**

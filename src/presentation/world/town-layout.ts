@@ -1,0 +1,218 @@
+import * as THREE from 'three';
+import { circle, rect, type Shape } from '@domain/town/nav';
+
+/**
+ * The town's map (2026-11-27 redesign, owner: "burger place should be separated from market,
+ * plants should be on a farm"; then "the chef can walk anywhere", "the road is too straight", "make
+ * mountains and rivers around the map"). One file of numbers that the scenery, the garden, the
+ * yard's places and the walking grid all read, so nothing drifts apart.
+ *
+ * @remarks
+ * - **Lynch's five elements** (ROADMAP D14): a winding main street (path), districts (the burger
+ *   place, the farm, the market square, the restaurant row), fences and hedges (edges), the square
+ *   (node), the fountain, the barn and the burger sign (landmarks).
+ * - **Walking anywhere:** `NAV` is a grid over the town with every building, fence, bed, tree and
+ *   prop as an obstacle; a tap anywhere walks the chef there around them (`domain/town/nav.ts`).
+ * - The burger place's room keeps its own coordinates (x −5.2…4.45, z −4.2…3.95); its front
+ *   terrace runs to the street.
+ */
+/** The main street: where it runs through town (its centre line wobbles, `roadZ`) and its width. */
+export const ROAD = { z: 6.35, width: 1.6, x0: -15.6, x1: 8.4 } as const;
+
+/** The main street's centre line, far beyond the town both ways (it comes from and goes somewhere). */
+export const ROAD_LINE: readonly (readonly [number, number])[] = [
+  [-190, 58], [-110, 34], [-70, 22], [-44, 14], [-28, 9.6], [-19.5, 7.4], [-14, 6.6], [-9.5, 6.15], [-5, 6.5], [-0.5, 6.2], [4, 6.45], [7.6, 6.0], [11.5, 4.4], [17, 1.6], [26, -2.6], [46, -10], [70, -18], [110, -30], [190, -55],
+];
+
+/** The railway round the south of the valley, out through mountain passes at both ends (`railway.ts`). */
+export const RAIL_LINE: readonly (readonly [number, number])[] = [
+  [-200, 72], [-120, 52], [-62, 37], [-30, 30], [-5, 28.5], [20, 26.5], [42, 20], [70, 8], [120, -8], [200, -22],
+];
+
+/**
+ * The railway station south of the town (`station.ts`): its platform's middle, turned to the line
+ * (`yaw`), `len` along the rails and `depth` across, deck `top` high with a `ramp` at the west
+ * (town) end; the house sits behind it (platform frame). The rails run `rail` in front of the middle.
+ */
+export const STATION = { x: 4, z: 25.75, yaw: 0.08, len: 11, depth: 2.3, top: 0.3, ramp: 1.2, rail: 2.05, bridgeX: 4.45, house: { x: 1.5, z: -2.3, w: 4.0, d: 2.3 } } as const;
+
+/** (x, z) in the platform's own frame (x along the rails, +z toward them). */
+export const stationLocal = (x: number, z: number): { x: number; z: number } => {
+  const dx = x - STATION.x;
+  const dz = z - STATION.z;
+  const c = Math.cos(STATION.yaw);
+  const s = Math.sin(STATION.yaw);
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+};
+
+/** A point of the platform's frame in the world. */
+export const stationWorld = (lx: number, lz: number): { x: number; z: number } => {
+  const c = Math.cos(STATION.yaw);
+  const s = Math.sin(STATION.yaw);
+  return { x: STATION.x + lx * c + lz * s, z: STATION.z - lx * s + lz * c };
+};
+
+/** The path from the fountain square down to the platform's ramp. */
+export const STATION_PATH: readonly (readonly [number, number])[] = [[3.0, 14.6], [1.6, 18.8], [-0.9, 22.6], [-2.2, 25.6], [-0.9, 26.1]];
+
+/**
+ * The waterfall's cliff band far off in the northern foothills (`waterfall.ts`): an arc round the
+ * valley's middle (`cx`, `cz`) at radius `r`, centred on `angle` (0 = south, π = north) and `half`
+ * radians either side; the middle slab is `h` tall and carries the fall.
+ */
+export const FALLS = { cx: -3, cz: 3, angle: Math.PI + 0.28, r: 84, half: 0.3, h: 16 } as const;
+
+/** A point on the waterfall's arc: angle `a`, radius `r` round the valley's middle. */
+export const fallsSpot = (a: number, r: number): { x: number; z: number } => ({ x: FALLS.cx + Math.sin(a) * r, z: FALLS.cz + Math.cos(a) * r });
+
+/** In front of, on or just behind the cliff band (nothing else is placed there). */
+export const nearFalls = (x: number, z: number, margin = 0): boolean => {
+  const dx = x - FALLS.cx;
+  const dz = z - FALLS.cz;
+  const r = Math.hypot(dx, dz);
+  const da = Math.atan2(Math.sin(Math.atan2(dx, dz) - FALLS.angle), Math.cos(Math.atan2(dx, dz) - FALLS.angle));
+  return Math.abs(da) < FALLS.half + 0.06 && r > FALLS.r - 16 - margin && r < FALLS.r + 9 + margin;
+};
+
+/** The alpine lake the river opens into, north-west of the town (`alpine.ts`): an ellipse. */
+export const LAKE = { x: -19, z: -12.8, rx: 8, rz: 4.6 } as const;
+
+/** Whether (x, z) is in the lake, or within `margin` of its shore. */
+export const inLake = (x: number, z: number, margin = 0): boolean => Math.hypot((x - LAKE.x) / (LAKE.rx * 1.23 + margin), (z - LAKE.z) / (LAKE.rz * 1.23 + margin)) < 1;
+
+/** The windmill on the south meadow, its sails turned toward the town (`landmarks.ts`). */
+export const MILL = { x: 9, z: 17, faces: -2.46, r: 1.75 } as const;
+/** The cave where the path past the footbridge ends, its mouth toward the town. */
+export const CAVE = { x: 11.5, z: -21.5, faces: -0.4, r: 4.2 } as const;
+
+/** The street's centre z at `x` (piecewise linear along `ROAD_LINE`). */
+export const roadZ = (x: number): number => {
+  for (let i = 1; i < ROAD_LINE.length; i++) {
+    const a = ROAD_LINE[i - 1] as readonly [number, number];
+    const b = ROAD_LINE[i] as readonly [number, number];
+    if (x <= b[0]) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+  }
+  return ROAD.z;
+};
+
+/**
+ * The burger place: the kitchen and, past the service counter, the dining room with the guests'
+ * tables (owner: "tables and customers should be inside"); its door opens into the dining room.
+ */
+export const DINER = {
+  x0: -5.3,
+  x1: 6.9,
+  z0: -4.3,
+  z1: 4.0,
+  /** The front terrace between the building and the street (planters, a mat; no tables). */
+  terraceZ1: 5.45,
+  /** Where the chef stands outside the door, and the door itself (into the dining room). */
+  door: new THREE.Vector3(5.6, 0, 4.85),
+  doorX: 5.6,
+  /** The burger on a pole at the terrace's street corner. */
+  pole: new THREE.Vector3(-5.8, 0, 4.9),
+} as const;
+
+/** The farm, across the street on the left: a fenced field with the beds in a grid and a barn. */
+export const FARM = {
+  x0: -15.0,
+  x1: -2.8,
+  z0: 7.75,
+  z1: 15.3,
+  /** The gate on the field's street side. */
+  gateX: -3.45,
+  /** Bed 0's centre, then columns / rows apart (rows of three; up to nine beds). */
+  bedX0: -9.6,
+  bedZ0: 9.35,
+  pitchX: 2.3,
+  pitchZ: 2.25,
+  cols: 3,
+  barn: new THREE.Vector3(-13.2, 0, 13.0),
+  scarecrow: new THREE.Vector3(-13.2, 0, 9.4),
+} as const;
+
+/** The market square, across the street on the right: a plaza around a fountain. */
+export const SQUARE = {
+  x0: -1.4,
+  x1: 5.4,
+  z0: 7.65,
+  z1: 13.25,
+  fountain: new THREE.Vector3(1.9, 0, 10.45),
+  fountainR: 1.05,
+  stall: new THREE.Vector3(4.6, 0, 10.05),
+  mailbox: new THREE.Vector3(-0.3, 0, 9.6),
+} as const;
+
+/** The closed pizza place next door (its lot and the spot before its door). */
+export const PIZZA = { x0: -12.2, x1: -6.0, z0: -3.9, z1: 3.2, body: { x0: -11.6, x1: -6.5, z0: -3.4, z1: 1.5 }, spot: new THREE.Vector3(-9.05, 0, 2.6), board: new THREE.Vector3(-7.2, 0, 2.7) } as const;
+
+/**
+ * The square's benches (owner 2026-11-27: "the user should be able to sit on benches"): on its south
+ * side facing the fountain. `rot` turns a bench (its seat faces local +z); `spot` is where the chef
+ * stands before sitting down.
+ */
+export const BENCHES = [0.3, 0.7].map((k) => {
+  const a = Math.PI * k;
+  const r = Math.min(SQUARE.x1 - SQUARE.x0, SQUARE.z1 - SQUARE.z0) / 2 - 0.55;
+  const x = SQUARE.fountain.x + Math.cos(a) * r;
+  const z = SQUARE.fountain.z + Math.sin(a) * r;
+  return { x, z, rot: -a - Math.PI / 2, spot: new THREE.Vector3(x - Math.cos(a) * 0.66, 0, z - Math.sin(a) * 0.66) };
+});
+
+/** Trees inside the town (x, z, size): edges and corners, never on a path, a bed or the square. */
+export const TREES: readonly (readonly [number, number, number])[] = [
+  [-16.2, -0.4, 1.0], [-14.0, -4.4, 0.9], [-14.6, 2.4, 1.0], [10.4, -3.0, 1.0], [7.8, 9.6, 1.1], [7.4, 14.4, 0.9],
+  [6.9, 12.1, 0.8], [-1.3, 15.4, 1.0], [0.9, 15.0, 0.85], [4.1, 14.8, 1.1], [-14.0, -0.6, 0.8],
+];
+
+/** The whole town the yard camera may show: from the river and the mountains' feet to the farm's back fence. */
+export const TOWN_BOX = new THREE.Box3(new THREE.Vector3(-17.0, 0, -9.5), new THREE.Vector3(10.5, 3, 15.9));
+
+/** The footbridge over the river north of the town (the path to it runs up from the main street). */
+export const FOOTBRIDGE = { x: 9.0, z: -7.4 } as const;
+
+/** Bed `i`'s centre on the farm (rows of `FARM.cols`). */
+export const bedAt = (i: number): THREE.Vector3 =>
+  new THREE.Vector3(FARM.bedX0 + (i % FARM.cols) * FARM.pitchX, 0, FARM.bedZ0 + Math.floor(i / FARM.cols) * FARM.pitchZ);
+
+/** Where the chef stands to tend bed `i`: in the aisle on its far side from the street. */
+export const bedSpot = (i: number): THREE.Vector3 => {
+  const b = bedAt(i);
+  return new THREE.Vector3(b.x, 0, b.z - 0.95);
+};
+
+/** Half-size of a bed (its frame) on the ground. */
+const BED = { hw: 0.95, hd: 0.6 } as const;
+const GATE_GAP = 0.55;
+
+/** Everything the chef walks around (ground plane rectangles and circles). */
+export const OBSTACLES: readonly Shape[] = (() => {
+  const f = FARM;
+  const t = 0.08;
+  const shapes: Shape[] = [
+    rect(DINER.x0, DINER.x1, DINER.z0, DINER.z1),
+    circle(DINER.pole.x, DINER.pole.z, 0.25),
+    // Planters along the terrace's street edge, open in front of the door.
+    rect(DINER.x0 + 1.0, DINER.doorX - 1.3, DINER.terraceZ1 - 0.25, DINER.terraceZ1),
+    rect(PIZZA.body.x0, PIZZA.body.x1, PIZZA.body.z0, PIZZA.body.z1),
+    circle(PIZZA.board.x, PIZZA.board.z, 0.3),
+    // The farm's fence, with the gate open.
+    rect(f.x0, f.gateX - GATE_GAP, f.z0 - t, f.z0 + t),
+    rect(f.gateX + GATE_GAP, f.x1, f.z0 - t, f.z0 + t),
+    rect(f.x1 - t, f.x1 + t, f.z0, f.z1),
+    rect(f.x0, f.x1, f.z1 - t, f.z1 + t),
+    rect(f.x0 - t, f.x0 + t, f.z0, f.z1),
+    rect(f.barn.x - 1.25, f.barn.x + 1.25, f.barn.z - 1.45, f.barn.z + 1.45),
+    circle(f.scarecrow.x, f.scarecrow.z, 0.35),
+    ...Array.from({ length: 9 }, (_, i) => {
+      const b = bedAt(i);
+      return rect(b.x - BED.hw, b.x + BED.hw, b.z - BED.hd, b.z + BED.hd);
+    }),
+    circle(SQUARE.fountain.x, SQUARE.fountain.z, SQUARE.fountainR + 0.1),
+    rect(SQUARE.stall.x - 0.45, SQUARE.stall.x + 0.45, SQUARE.stall.z - 0.85, SQUARE.stall.z + 0.85),
+    circle(SQUARE.mailbox.x, SQUARE.mailbox.z, 0.3),
+    ...BENCHES.map((b) => circle(b.x, b.z, 0.3)),
+    ...TREES.map(([x, z, s]) => circle(x, z, 0.4 * s)),
+  ];
+  return shapes;
+})();

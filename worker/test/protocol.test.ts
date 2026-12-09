@@ -39,6 +39,23 @@ describe('messages', () => {
     expect(route(guest, { t: 'state', s: 1 })).toBeNull();
   });
 
+  it('relays a known quick ping to everyone else, tagged with the sender', () => {
+    expect(parseClientMsg('{"t":"say","w":"onit"}')).toEqual({ t: 'say', w: 'onit' });
+    expect(parseClientMsg('{"t":"say","w":"<b>free text</b>"}')).toBeNull();
+    expect(route({ seat: 2, name: 'B' }, { t: 'say', w: 'help' })).toEqual({ to: 'others', payload: { t: 'say', w: 'help', from: 2 } });
+    expect(route({ seat: 0, name: 'A' }, { t: 'say', w: 'thanks' })).toEqual({ to: 'others', payload: { t: 'say', w: 'thanks', from: 0 } });
+  });
+
+  it('relays a town position to everyone else, tagged with the sender, and refuses bad ones', () => {
+    const msg = parseClientMsg('{"t":"pos","x":3.456,"z":-7.2,"r":1.57}');
+    expect(msg).toEqual({ t: 'pos', x: 3.46, z: -7.2, r: 1.57 });
+    if (msg === null) return;
+    expect(route({ seat: 2, name: 'Mert' }, msg)).toEqual({ to: 'others', payload: { t: 'pos', x: 3.46, z: -7.2, r: 1.57, from: 2 } });
+    expect(route({ seat: 0, name: 'Ayse' }, msg)?.to).toBe('others');
+    expect(parseClientMsg('{"t":"pos","x":3,"z":-7,"r":0,"sit":true}')).toEqual({ t: 'pos', x: 3, z: -7, r: 0, sit: true });
+    for (const bad of ['{"t":"pos","x":500,"z":0,"r":0}', '{"t":"pos","x":"1","z":0,"r":0}', '{"t":"pos","x":1,"z":0}', '{"t":"pos","x":1e999,"z":0,"r":0}']) expect(parseClientMsg(bad)).toBeNull();
+  });
+
   it('caps each client at the per-second budget', () => {
     const times: number[] = [];
     let ok = 0;
