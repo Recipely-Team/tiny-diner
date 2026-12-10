@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ribbon, RIVER_LINE } from '@presentation/world/landscape';
+import { RIVER_LINE } from '@presentation/world/landscape';
+import { ribbon } from '@presentation/world/ribbon';
 import { SQUARE, STREAM_LINE } from '@presentation/world/town-layout';
 import { insideLake } from '@presentation/world/lake-shape';
 import { streamLift } from '@presentation/world/stream-level';
@@ -58,9 +59,9 @@ export class Water {
     const spill = river.clone();
     spill.repeat.set(4, 0.6);
     this.flow.push(river, spill);
-    this.root.add(ribbon(RIVER_LINE, 2.4, -0.1, glaze(river, 0.5), 500));
+    this.root.add(ribbon(RIVER_LINE, 2.4, -0.1, glaze(river, 0.5), 500, (x, z) => insideLake(x, z, 0)));
     // The waterfall's stream runs the same streaks down to the lake (its pool lies at the first point).
-    this.root.add(ribbon(STREAM_LINE, 1.8, (x, z) => -0.1 + streamLift(x, z), glaze(river, 0.5), 260, (x, z) => insideLake(x, z, -0.6)));
+    this.root.add(ribbon(STREAM_LINE, 1.8, (x, z) => -0.1 + streamLift(x, z), glaze(river, 0.5), 260, (x, z) => insideLake(x, z, 0)));
     // The fountain: ripples in the basin, a bobbing spout, the bowl's spill running down.
     const f = SQUARE.fountain;
     for (let i = 0; i < 3; i++) {

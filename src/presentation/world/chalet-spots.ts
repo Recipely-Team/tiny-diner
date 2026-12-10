@@ -1,5 +1,5 @@
 import { mountainAt } from '@presentation/world/mountains';
-import { DINER, FARM, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
+import { DINER, FARM, MILL, ORCHARD, PIZZA, SHOPS, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
 import { LANE, onCottage } from '@presentation/world/village-plan';
 import { RIVER_LINE, distTo } from '@presentation/world/valley';
 
@@ -16,6 +16,8 @@ export const open = (x: number, z: number, margin: number): boolean => {
   if (inBox(DINER.x0, DINER.x1, DINER.z0, DINER.terraceZ1) || inBox(PIZZA.x0, PIZZA.x1, PIZZA.z0, PIZZA.z1) || inBox(FARM.x0, FARM.x1, FARM.z0, FARM.z1)) return false;
   if (Math.hypot(x - SQUARE.fountain.x, z - SQUARE.fountain.z) < 4.6 + margin) return false;
   if (inLake(x, z, margin + 1) || nearFalls(x, z, margin)) return false;
+  // No wildflowers or houses on the orchard, the shops' plots or round the windmill.
+  if (inBox(ORCHARD.x0, ORCHARD.x1, ORCHARD.z0, ORCHARD.z1) || inBox(SHOPS.x0, SHOPS.x1, SHOPS.z0, SHOPS.z1) || Math.hypot(x - MILL.x, z - MILL.z) < 2.6 + margin) return false;
   return Math.hypot(x - STATION.x, z - STATION.z) > 8 + margin;
 };
 

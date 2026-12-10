@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { mesh, toon } from '@presentation/world/materials';
+import { mesh, toon, toonMap } from '@presentation/world/materials';
+import { buttercupGeo, daisyGeo, lupinGeo } from '@presentation/world/wildflower-shapes';
 import { chalet } from '@presentation/world/chalet';
 import { chaletSpots, open } from '@presentation/world/chalet-spots';
 import { LAKE } from '@presentation/world/town-layout';
@@ -52,16 +53,17 @@ const village = (root: THREE.Group): void => {
 };
 
 /** The valley floor's wildflowers: lupins, buttercups and daisies, three instanced meshes. */
+const UP = new THREE.Vector3(0, 1, 0);
 const wildflowers = (root: THREE.Group): void => {
   const kinds = [
-    { geo: new THREE.ConeGeometry(0.09, 0.42, 5).translate(0, 0.21, 0), color: 0x9b7be8, n: 520 },
-    { geo: new THREE.OctahedronGeometry(0.09, 0).translate(0, 0.14, 0), color: 0xffd23c, n: 560 },
-    { geo: new THREE.OctahedronGeometry(0.085, 0).translate(0, 0.12, 0), color: 0xffffff, n: 520 },
+    { geo: lupinGeo(), n: 300 },
+    { geo: buttercupGeo(), n: 340 },
+    { geo: daisyGeo(), n: 320 },
   ];
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   for (const [k, kind] of kinds.entries()) {
-    const im = new THREE.InstancedMesh(kind.geo, toon(kind.color), kind.n);
+    const im = new THREE.InstancedMesh(kind.geo, toonMap(0xffffff, null, true), kind.n);
     let i = 0;
     for (let t = 0; i < kind.n && t < kind.n * 12; t++) {
       // Flowers grow in drifts: pick a drift centre, scatter round it.
@@ -72,6 +74,7 @@ const wildflowers = (root: THREE.Group): void => {
       const z = cz + (hash(t, k + 80) - 0.5) * 4;
       if (edgeOf(x, z) > 1.15 || !open(x, z, 0.8)) continue;
       const s = 0.8 + hash(t, k + 90) * 0.6;
+      q.setFromAxisAngle(UP, hash(t, k + 95) * Math.PI * 2);
       im.setMatrixAt(i++, m.compose(new THREE.Vector3(x, -0.12, z), q, new THREE.Vector3(s, s, s)));
     }
     im.count = i;

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
+import { dirtPath } from '@presentation/world/dirt-path';
 import { mesh, toon } from '@presentation/world/materials';
 import { BENCHES, FARM, FOOTBRIDGE, PIZZA, SQUARE, TREES, roadZ } from '@presentation/world/town-layout';
 
 /** On the main street's cobbles (with its kerb): a side path draws nothing there. */
 const onStreet = (x: number, z: number): boolean => Math.abs(z - roadZ(x)) < 1.25;
-import { ribbon } from '@presentation/world/landscape';
 import { fluffyTree } from '@presentation/world/trees';
 import { painted } from '@presentation/world/textures';
 import { benchModel, flowers, fountain, lamp, signpost } from '@presentation/world/props';
@@ -86,10 +86,10 @@ export const buildTown = (): THREE.Group => {
   // The farm: a lighter field inside a picket fence, a dirt path from the street to the gate.
   flat(root, FARM.x0 + 0.2, FARM.x1 - 0.2, FARM.z0 + 0.2, FARM.z1 - 0.2, -0.12, C.field);
   // Dirt paths off the main street: to the farm gate, the pizza place's door, into the square.
-  root.add(ribbon([[FARM.gateX, roadZ(FARM.gateX)], [FARM.gateX + 0.1, FARM.z0 - 0.5], [FARM.gateX, FARM.z0 + 0.6]], 1.0, -0.105, C.dirt, 20, onStreet));
-  root.add(ribbon([[PIZZA.spot.x, roadZ(PIZZA.spot.x)], [PIZZA.spot.x, PIZZA.terraceZ1 + 0.1]], 1.1, -0.105, C.dirt, 20, onStreet));
-  root.add(ribbon([[FOOTBRIDGE.x, roadZ(FOOTBRIDGE.x)], [FOOTBRIDGE.x - 0.3, 1.5], [FOOTBRIDGE.x + 0.2, -3.0], [FOOTBRIDGE.x, FOOTBRIDGE.z + 2.2]], 1.1, -0.105, C.dirt, 30, onStreet));
-  root.add(ribbon([[SQUARE.fountain.x, roadZ(SQUARE.fountain.x)], [SQUARE.fountain.x - 0.2, SQUARE.z0 + 0.3]], 1.6, -0.104, C.plazaLine, 12, onStreet));
+  root.add(dirtPath([[FARM.gateX, roadZ(FARM.gateX)], [FARM.gateX + 0.1, FARM.z0 - 0.5], [FARM.gateX, FARM.z0 + 0.6]], 1.0, -0.105, C.dirt, 20, onStreet));
+  root.add(dirtPath([[PIZZA.spot.x, roadZ(PIZZA.spot.x)], [PIZZA.spot.x, PIZZA.terraceZ1 + 0.1]], 1.1, -0.105, C.dirt, 20, onStreet));
+  root.add(dirtPath([[FOOTBRIDGE.x, roadZ(FOOTBRIDGE.x)], [FOOTBRIDGE.x - 0.3, 1.5], [FOOTBRIDGE.x + 0.2, -3.0], [FOOTBRIDGE.x, FOOTBRIDGE.z + 2.2]], 1.1, -0.105, C.dirt, 30, onStreet));
+  root.add(dirtPath([[SQUARE.fountain.x, roadZ(SQUARE.fountain.x)], [SQUARE.fountain.x - 0.2, SQUARE.z0 + 0.3]], 1.6, -0.104, C.plazaLine, 12, onStreet));
   const gateGap = 0.55;
   const fence = (a: THREE.Vector3, b: THREE.Vector3): void => {
     root.add(tag(poleFence(a, b), 'fence'));

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { hasModel, model, type ModelName } from '@presentation/world/models';
 import { brighten } from '@presentation/world/forest';
-import { FOOTBRIDGE, ROAD_LINE, TOWN_BOX, inLake, nearFalls } from '@presentation/world/town-layout';
+import { FOOTBRIDGE, RAIL_LINE, ROAD_LINE, TOWN_BOX, inLake, inStream, nearFalls } from '@presentation/world/town-layout';
+import { riverDist } from '@presentation/world/curves';
 
 /**
  * Little nature details (CC0, `world/models.ts`; owner 2026-11-27: "plants too ugly, find better"):
@@ -44,6 +45,9 @@ const scatter = (root: THREE.Group, rnd: () => number, n: number, kinds: readonl
     if (Math.hypot(at[0] + 27.3, at[1] - 9.4) < 3.5 || Math.hypot(at[0] - 43.6, at[1] + 10.9) < 3.5) continue;
     // Never in the lake (its shore keeps its own rocks and reeds).
     if (inLake(at[0], at[1], 1.2) || nearFalls(at[0], at[1], 1)) continue;
+    // Never on the railway, the road or in the water (owner 2026-12-10: "on railway there shouldn't
+    // be logs and flowers"). The rails are drawn on a curve that swings off the polyline at bends.
+    if (near(RAIL_LINE, at[0], at[1], 3.0) || near(ROAD_LINE, at[0], at[1], 1.8) || riverDist(at[0], at[1]) < 2.1 || inStream(at[0], at[1], 0.6)) continue;
     const m = model(name, h * (0.8 + rnd() * 0.5), wide ? 'width' : 'height');
     if (/^[A-Z]/.test(name)) {
       m.traverse((o) => {
@@ -76,7 +80,9 @@ export const buildNatureProps = (river: readonly (readonly [number, number])[]):
     const off = 1.9 + rnd() * 0.6;
     const px = x + (-(b[1] - a[1]) / len) * off * side;
     const pz = z + ((b[0] - a[0]) / len) * off * side;
-    return near(ROAD_LINE, px, pz, 2.2) ? null : [px, pz];
+    // Off the drawn curve too, not just the polyline: at a bend the curve swings out (a rock stood
+    // in the water, owner's screenshot 2026-12-10).
+    return near(ROAD_LINE, px, pz, 2.2) || riverDist(px, pz) < 2.2 || inStream(px, pz, 0.6) ? null : [px, pz];
   });
   // The forest's edge: mushrooms, stumps, logs and bushes.
   scatter(root, rnd, 60, [['Mushroom_Common', 0.35], ['Fern_1', 0.6], ['stump_round', 0.4], ['log', 0.9], ['Bush_Common', 1.0], ['Bush_Common_Flowers', 1.0], ['log_stack', 1.0]], () => {

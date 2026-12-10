@@ -94,25 +94,59 @@ export const barn = (): THREE.Group => {
     c.position.set(x, 0, z);
     g.add(c);
   }
-  // The ridge runs along x, so the gables face ±x: the doors sit under the +x gable.
-  const roof = gableRoof(D, W, 1.15, BARN, 0.22);
+  // The ridge runs along x, so the gables face ±x: the doors and the loft window sit under the +x
+  // gable, as in the concept (it was turned the other way: the loft window stuck out of the roof).
+  const roof = gableRoof(W, D, 1.15, BARN, 0.22);
   roof.position.y = H;
-  roof.rotation.y = Math.PI / 2;
   g.add(roof);
   const doors = new THREE.Group();
   const frame = sbox(0.06, 1.4, 1.3, SW.trim, 0.014);
   frame.position.y = 0.7;
   doors.add(frame);
+  // Each leaf as in the concept (owner 2026-12-10: "x on doors don't seem like in chatgpt image"):
+  // a red board panel inside a broad white frame, one white X corner to corner, iron strap hinges
+  // and a handle by the meeting edge.
+  const LW = 0.6;
+  const LH = 1.3;
+  const rail = 0.09;
+  const inW = LW - 2 * rail;
+  const inH = LH - 2 * rail;
+  const diag = Math.hypot(inW, inH);
+  const tilt = Math.atan2(inW, inH);
   for (const s of [-1, 1]) {
-    for (const r of [0.82, -0.82]) {
-      const brace = sbox(0.04, 0.78, 0.07, SW.trim, false);
-      brace.position.set(0.04, 0.7, s * 0.32);
-      brace.rotation.x = r;
-      const leaf = sbox(0.03, 1.3, 0.6, F.barn, false);
-      leaf.position.set(0.03, 0.7, s * 0.32);
-      doors.add(leaf, brace);
+    const leaf = new THREE.Group();
+    const panel = sbox(0.03, LH, LW, F.barn, false);
+    leaf.add(panel);
+    for (const y of [-(LH - rail) / 2, (LH - rail) / 2]) {
+      const r = sbox(0.05, rail, LW, SW.trim, 0.008);
+      r.position.set(0.02, y, 0);
+      leaf.add(r);
     }
+    for (const z of [-(LW - rail) / 2, (LW - rail) / 2]) {
+      const r = sbox(0.05, LH, rail, SW.trim, 0.008);
+      r.position.set(0.02, 0, z);
+      leaf.add(r);
+    }
+    for (const t of [tilt, -tilt]) {
+      const brace = sbox(0.045, diag, 0.075, SW.trim, false);
+      brace.position.x = 0.025;
+      brace.rotation.x = t;
+      leaf.add(brace);
+    }
+    for (const y of [-0.38, 0.38]) {
+      const hinge = sbox(0.03, 0.05, 0.22, SW.iron, false);
+      hinge.position.set(0.05, y, s * (LW / 2 - 0.13));
+      leaf.add(hinge);
+    }
+    const handle = sbox(0.04, 0.2, 0.035, SW.iron, false);
+    handle.position.set(0.06, 0, -s * (LW / 2 - 0.06));
+    leaf.add(handle);
+    leaf.position.set(0.03, 0.7, s * (LW / 2 + 0.01));
+    doors.add(leaf);
   }
+  const header = sbox(0.07, 0.1, 1.42, SW.trim, 0.01);
+  header.position.set(0.03, 1.4, 0);
+  doors.add(header);
   doors.position.x = W / 2 + 0.01;
   const loft = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36), new THREE.MeshBasicMaterial({ color: SW.glass }));
   loft.rotation.y = Math.PI / 2;
@@ -128,21 +162,36 @@ export const barn = (): THREE.Group => {
 /** A hay-drying rack: two posts, a beam, and bundles of straw hanging from it. */
 export const hayRack = (): THREE.Group => {
   const g = new THREE.Group();
+  // A-frame ends: two splayed legs each, as in the concept.
   for (const s of [-1, 1]) {
-    const post = sbox(0.12, 1.7, 0.12, F.wood, 0.012);
-    post.position.set(s * 0.95, 0.85, 0);
-    const foot = sbox(0.12, 0.12, 0.6, F.wood, 0.01);
-    foot.position.set(s * 0.95, 0.06, 0);
-    g.add(post, foot);
+    for (const d of [-1, 1]) {
+      const leg = sbox(0.11, 1.78, 0.11, F.wood, 0.012);
+      leg.position.set(s * 0.95, 0.85, d * 0.22);
+      leg.rotation.x = -d * 0.27;
+      g.add(leg);
+    }
+    const brace = sbox(0.09, 0.09, 0.5, F.wood, 0.01);
+    brace.position.set(s * 0.95, 0.55, 0);
+    g.add(brace);
   }
   const beam = sbox(2.2, 0.12, 0.12, F.wood, 0.012);
   beam.position.y = 1.62;
   g.add(beam);
+  // Straw sheaves as in the concept (owner 2026-12-10: "what are these reverse triangles"): each
+  // tied tight near the top and flaring out to a full, rounded bottom, hung on a short cord.
+  const sheaf = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.16, 0.03), new THREE.Vector2(0.2, 0.12), new THREE.Vector2(0.17, 0.3),
+    new THREE.Vector2(0.09, 0.48), new THREE.Vector2(0.06, 0.56), new THREE.Vector2(0.09, 0.64), new THREE.Vector2(0.0, 0.7),
+  ], 10);
   for (let i = 0; i < 4; i++) {
-    const bundle = mesh(new THREE.ConeGeometry(0.2, 0.75, 8), F.straw, { outline: 0.01 });
-    bundle.rotation.x = Math.PI;
-    bundle.position.set(-0.6 + i * 0.4, 1.2, 0);
-    g.add(bundle);
+    const x = -0.6 + i * 0.4;
+    const bundle = mesh(sheaf, F.straw, { outline: 0.01 });
+    bundle.position.set(x, 0.78, 0);
+    const tie = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 10), F.band, { outline: false });
+    tie.position.set(x, 0.78 + 0.53, 0);
+    const cord = sbox(0.02, 0.14, 0.02, F.band, false);
+    cord.position.set(x, 1.5, 0);
+    g.add(bundle, tie, cord);
   }
   return g;
 };

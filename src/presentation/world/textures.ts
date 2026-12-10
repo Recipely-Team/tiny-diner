@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { homeWindowTexture } from '@presentation/world/home-window';
+import { dinerWindowTexture } from '@presentation/world/diner-window';
 import { toonMap } from '@presentation/world/materials';
 
 /**
@@ -50,7 +51,7 @@ const TEX = { cobble, grass, planks, rock } as const;
 const SKINS = {
   siding: { tex: siding, metres: 1.6 },
   boards: { tex: boards, metres: 1.8 },
-  tiles: { tex: tiles, metres: 1.5 },
+  tiles: { tex: tiles, metres: 1.15 },
   metal: { tex: metal, metres: 2.2 },
   stone: { tex: stone, metres: 1.2 },
   brick: { tex: brick, metres: 0.9 },
@@ -85,7 +86,7 @@ export const windowView = (kind: keyof typeof GLASS | 'home', fallback: number):
   const hit = glassCache.get(kind);
   if (hit !== undefined) return hit;
   // A house's window shows a home (lace curtains, lamplight), never a restaurant's booths.
-  const tex = kind === 'home' ? homeWindowTexture() : GLASS[kind];
+  const tex = kind === 'home' ? homeWindowTexture() : kind === 'diner' ? dinerWindowTexture() : GLASS[kind];
   const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
   glassCache.set(kind, m);
   return m;

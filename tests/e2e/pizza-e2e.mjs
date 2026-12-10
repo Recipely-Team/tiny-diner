@@ -26,8 +26,8 @@ await p.waitForSelector('[data-menu]', { timeout: 20000 });
 check('the results card offers the pizza place once the savings cover it', (await p.$('[data-pizza]')) !== null);
 await p.click('[data-pizza]');
 // Walks between the two restaurants (~19 m) take ~30 s at software GL's ~3.5 fps (the game caps
-// each frame's step; under 8 s on a phone): 60 s, as for the bake below.
-const WALK = { timeout: 60000 };
+// each frame's step; under 8 s on a phone), up to ~60 s from inside the burger place: 90 s.
+const WALK = { timeout: 90000 };
 await p.waitForSelector('[data-buy]', WALK);
 check('…and the offer opens its buy card', (await p.$('[data-buy]:not([disabled])')) !== null);
 await p.click('[data-back]');

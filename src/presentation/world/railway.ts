@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
 import { RAIL_LINE } from '@presentation/world/town-layout';
 import { riverDist } from '@presentation/world/curves';
-import { ribbon } from '@presentation/world/landscape';
+import { ribbon } from '@presentation/world/ribbon';
+import { skinBox } from '@presentation/world/swedish-parts';
 
 /**
  * The railway (owner 2026-11-28: "a train rail and a train that passes sometimes, like the Hogwarts
  * train"): one line sweeping round the south of the valley, out through passes in the mountains at
- * both ends, over the river on a timber trestle with red iron girders.
+ * both ends, over the river on a riveted plate-girder bridge on stone piers.
  *
  * @remarks
  * - **The curve** is `RAIL_CURVE` (centripetal Catmull-Rom through `RAIL_LINE`); the train
@@ -54,30 +55,58 @@ const rail = (side: number, steps: number): THREE.Mesh => {
   return m;
 };
 
-/** The trestle bridge over the river: a plank deck, red iron girders each side, timber piers. */
+/**
+ * The railway bridge over the river (owner 2026-12-10: "the bridge is too fake" — a plank box with
+ * red boards): a riveted plate-girder span in oxide red — a deep web with top and bottom flanges and
+ * stiffeners every metre — on stone abutments at both banks and a stone pier with a cutwater in the
+ * river, a timber deck for the sleepers, and an iron handrail each side.
+ */
 const trestle = (x: number, z: number, heading: number): THREE.Group => {
   const g = new THREE.Group();
   const len = 8.5;
-  const deck = mesh(new THREE.BoxGeometry(1.9, 0.16, len), 0x9c5b2c, { outline: 0.02 });
+  const RED = 0x8e3b2e;
+  const RED_DARK = 0x74302a;
+  const IRON = 0x3e4448;
+  const deck = mesh(new THREE.BoxGeometry(2.0, 0.14, len), 0x7a4a2c, { outline: 0.015 });
   deck.position.y = 0.1;
   g.add(deck);
   for (const side of [-1, 1]) {
-    const girder = mesh(new THREE.BoxGeometry(0.14, 0.5, len), 0xc0392b, { outline: 0.02 });
-    girder.position.set(side * 1.0, 0.42, 0);
-    g.add(girder);
-    for (let k = -3; k <= 3; k++) {
-      const brace = mesh(new THREE.BoxGeometry(0.08, 0.62, 0.08), 0xa83226, { outline: false });
-      brace.position.set(side * 1.0, 0.42, k * 1.15);
-      brace.rotation.x = k % 2 === 0 ? 0.6 : -0.6;
-      g.add(brace);
+    const web = mesh(new THREE.BoxGeometry(0.07, 0.7, len), RED, { outline: 0.015 });
+    web.position.set(side * 1.05, 0.2, 0);
+    const top = mesh(new THREE.BoxGeometry(0.28, 0.06, len), RED_DARK, { outline: 0.01 });
+    top.position.set(side * 1.05, 0.56, 0);
+    const bottom = mesh(new THREE.BoxGeometry(0.28, 0.06, len), RED_DARK, { outline: 0.01 });
+    bottom.position.set(side * 1.05, -0.16, 0);
+    g.add(web, top, bottom);
+    for (let k = -4; k <= 4; k++) {
+      const stiff = mesh(new THREE.BoxGeometry(0.05, 0.66, 0.07), RED_DARK, { outline: false });
+      stiff.position.set(side * 1.1, 0.2, k * (len / 9));
+      g.add(stiff);
+    }
+    const hand = mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 6).rotateX(Math.PI / 2), IRON, { outline: false });
+    hand.position.set(side * 1.05, 1.05, 0);
+    g.add(hand);
+    for (let k = -4; k <= 4; k += 2) {
+      const post = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), IRON, { outline: false });
+      post.position.set(side * 1.05, 0.82, k * (len / 9));
+      g.add(post);
     }
   }
-  for (const zz of [-2.6, 0, 2.6]) {
-    for (const side of [-0.65, 0.65]) {
-      const pier = mesh(new THREE.CylinderGeometry(0.13, 0.16, 1.0, 10), 0x7a4524, { outline: 0.015 });
-      pier.position.set(side, -0.4, zz);
-      g.add(pier);
-    }
+  // Stone abutments on the banks and a pier mid-river, its cutwater pointing upstream.
+  const stone = skinBox(2.8, 1.3, 1.1, 'stone', 0xffffff, 0xa9a49a, 0.02).part;
+  for (const s of [-1, 1]) {
+    const a = stone.clone();
+    a.position.set(0, -0.55, s * (len / 2 - 0.35));
+    g.add(a);
+  }
+  const pier = skinBox(2.4, 1.2, 0.7, 'stone', 0xffffff, 0xa9a49a, 0.02).part;
+  pier.position.set(0, -0.6, 0);
+  g.add(pier);
+  for (const s of [-1, 1]) {
+    const cut = mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.2, 4).rotateY(Math.PI / 4), 0xa9a49a, { outline: 0.015 });
+    cut.scale.set(0.9, 1, 1);
+    cut.position.set(s * 1.2, -0.6, 0);
+    g.add(cut);
   }
   g.position.set(x, 0, z);
   g.rotation.y = heading;

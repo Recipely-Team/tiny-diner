@@ -62,7 +62,7 @@ describe('paths off the street', () => {
   // The paths to the farm gate and the square were never drawn: they start on the street (their
   // first segment is skipped), and a path running south was wound facing down, so it was culled.
   it('face up whichever way they run, even when their first segment is skipped', async () => {
-    const { ribbon } = await import('@presentation/world/landscape');
+    const { ribbon } = await import('@presentation/world/ribbon');
     for (const pts of [[[0, 0], [0, 5], [0.2, 10]], [[0, 10], [0, 5], [0.2, 0]]] as const) {
       const m = ribbon(pts, 1, 0, 0x996633, 20, (_x, z) => z < 1 || z > 9);
       const pos = m.geometry.getAttribute('position');
@@ -96,7 +96,7 @@ describe('village cottages', () => {
       }
       for (const p of plots) if (b.x0 < p.x1 + 1 && b.x1 > p.x0 - 1 && b.z0 < p.z1 + 1 && b.z1 > p.z0 - 1) bad.push(`cottage ${i} on a district plot`);
       boxes.forEach((o, j) => {
-        if (j > i && b.x0 < o.x1 + 1 && b.x1 > o.x0 - 1 && b.z0 < o.z1 + 1 && b.z1 > o.z0 - 1) bad.push(`cottages ${i} and ${j} closer than 1 m`);
+        if (j > i && b.x0 < o.x1 + 2.5 && b.x1 > o.x0 - 2.5 && b.z0 < o.z1 + 2.5 && b.z1 > o.z0 - 2.5) bad.push(`cottages ${i} and ${j} closer than 2.5 m`);
       });
     });
     expect([...new Set(bad)]).toEqual([]);

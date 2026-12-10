@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import { dirtPath } from '@presentation/world/dirt-path';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from '@presentation/world/materials';
 import { ORCHARD, ORCHARD_TREES, roadZ } from '@presentation/world/town-layout';
 import { fluffyTree } from '@presentation/world/trees';
-import { ribbon } from '@presentation/world/landscape';
 import { poleFence } from '@presentation/world/farm-parts';
 
 /**
@@ -35,7 +35,7 @@ export const buildOrchard = (): THREE.Group => {
   meadow.position.set(cx, -0.125, (o.z0 + o.z1) / 2);
   meadow.receiveShadow = true;
   g.add(meadow);
-  g.add(ribbon([[cx, roadZ(cx)], [cx, o.z0 + 0.4], [cx, o.z1 - 0.4]], 1.2, -0.115, COL.aisle, 30, onStreet));
+  g.add(dirtPath([[cx, roadZ(cx)], [cx, o.z0 + 0.4], [cx, o.z1 - 0.4]], 1.2, -0.115, COL.aisle, 30, onStreet));
   // The fence round three sides; the street side stays open at the aisle.
   const at = (x: number, z: number): THREE.Vector3 => new THREE.Vector3(x, 0, z);
   for (const [a, b] of [[at(o.x0, o.z0), at(cx - 0.9, o.z0)], [at(cx + 0.9, o.z0), at(o.x1, o.z0)], [at(o.x1, o.z0), at(o.x1, o.z1)], [at(o.x1, o.z1), at(o.x0, o.z1)], [at(o.x0, o.z1), at(o.x0, o.z0)]] as const) {

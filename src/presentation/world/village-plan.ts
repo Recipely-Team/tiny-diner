@@ -4,14 +4,14 @@
  * footprint (`w` × `d`, before turning) is what the chef walks round and the camera keeps out of.
  */
 export const COTTAGES: readonly { readonly x: number; readonly z: number; readonly rot: number; readonly w: number; readonly d: number; readonly wall: number }[] = [
-  { x: -19.5, z: 25.2, rot: Math.PI, w: 4.2, d: 3.0, wall: 0xb8432f },
-  { x: -10.5, z: 25.0, rot: Math.PI, w: 3.8, d: 3.0, wall: 0xe9c25a },
-  { x: -3.2, z: 23.6, rot: Math.PI, w: 4.0, d: 3.0, wall: 0x9fbf8e },
-  { x: 18.6, z: 11.6, rot: -Math.PI / 2, w: 3.8, d: 3.0, wall: 0xb8432f },
+  // One row along the lane, every door facing it, at least 2.5 m apart (owner 2026-12-10: "they
+  // are too close, one of them close, others front way" — a second row stood behind the first).
+  { x: -20.0, z: 25.4, rot: Math.PI, w: 4.2, d: 3.0, wall: 0xb8432f },
+  { x: -13.2, z: 25.8, rot: Math.PI, w: 3.8, d: 3.0, wall: 0xe9c25a },
+  { x: -6.4, z: 24.6, rot: Math.PI, w: 4.0, d: 3.0, wall: 0x9fbf8e },
   { x: 8.6, z: 25.6, rot: Math.PI, w: 3.6, d: 2.8, wall: 0xf1e6d2 },
-  { x: -24.5, z: 28.4, rot: Math.PI, w: 3.8, d: 3.0, wall: 0x9fbf8e },
-  { x: -5.4, z: 28.0, rot: Math.PI, w: 3.6, d: 3.0, wall: 0xb8432f },
-  { x: 18.8, z: 17.0, rot: -Math.PI / 2, w: 3.6, d: 2.8, wall: 0xe9c25a },
+  { x: 18.6, z: 10.6, rot: -Math.PI / 2, w: 3.8, d: 3.0, wall: 0xb8432f },
+  { x: 18.8, z: 16.9, rot: -Math.PI / 2, w: 3.6, d: 2.8, wall: 0xe9c25a },
 ];
 
 /** A cottage's ground box (axis-aligned; cottages turn by quarter turns). */

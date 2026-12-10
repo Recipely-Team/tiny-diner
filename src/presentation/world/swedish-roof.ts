@@ -98,6 +98,18 @@ export const hippedRoof = (w: number, d: number, rise: number, tile: number, til
   ridge.rotation.z = Math.PI / 2;
   ridge.position.y = rise + 0.03;
   g.add(ridge);
+  // Rounded hip caps down the four hips, as on a real tiled hip roof (owner 2026-12-10: "roof is
+  // too weird" — the tile rows met at the hips in a saw-tooth seam with nothing over it).
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const [sx, sz] of [[-1, 1], [1, 1], [1, -1], [-1, -1]] as const) {
+    const a = new THREE.Vector3(sx * hw, 0.05, sz * hd);
+    const b = new THREE.Vector3(sx * r, rise + 0.05, 0);
+    const len = a.distanceTo(b);
+    const hip = mesh(new THREE.CylinderGeometry(0.11, 0.11, len, 10), tileDark, { outline: 0.012 });
+    hip.position.copy(a).add(b).multiplyScalar(0.5);
+    hip.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    g.add(hip);
+  }
   const fascia = sbox(hw * 2, 0.12, hd * 2, SW.trim, 0.012);
   fascia.position.y = -0.04;
   g.add(fascia);
