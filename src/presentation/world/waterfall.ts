@@ -11,7 +11,7 @@ import { leafMaterial, PINE } from '@presentation/world/trees';
  * bottom (three layers: pale blue, mid blue, white highlights) into soft translucent mist.
  *
  * @remarks
- * - **One rock mesh:** the cliff is a single faceted surface (columns along an arc round the valley's
+ * - **One rock mesh:** the cliff is a single smooth surface (columns along an arc round the valley's
  *   middle, rows up the face, every vertex nudged in or out), coloured per face.
  * - **Moving water:** the layers' streak texture scrolls down (`updateFalls`, per frame, skipped with
  *   reduced motion); the mist breathes slowly.
@@ -69,35 +69,40 @@ const cliff = (): THREE.Mesh => {
     }
     pts.push(col);
   }
+  // One smooth, indexed surface (owner 2026-12-10: the rock was "made with squares and triangles,
+  // should be smooth"): shared vertices, averaged normals, a colour per vertex blending across faces.
   const pos: number[] = [];
   const colors: number[] = [];
+  const idx: number[] = [];
   const c = new THREE.Color();
-  const tri = (a: THREE.Vector3, b: THREE.Vector3, d: THREE.Vector3, color: number): void => {
-    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z);
-    c.setHex(color);
-    for (let k = 0; k < 3; k++) colors.push(c.r, c.g, c.b);
-  };
+  const grass = new THREE.Color(GRASS);
+  const per = rows + 2;
+  for (let i = 0; i <= cols; i++) {
+    for (let j = 0; j <= rows + 1; j++) {
+      const p = pts[i]?.[j] ?? new THREE.Vector3();
+      pos.push(p.x, p.y, p.z);
+      c.setHex(ROCK[Math.floor(hash(i * 7, j) * ROCK.length)] ?? 0xa6a0ad);
+      // The grass ledge on top, a soft green lip at the rim, a few mossy patches on the face.
+      if (j === rows + 1) c.copy(grass);
+      else if (j === rows) c.lerp(grass, 0.45);
+      else if (j > 0 && hash(i * 3 + 1, j * 5) < 0.11) c.lerp(grass, 0.7);
+      colors.push(c.r, c.g, c.b);
+    }
+  }
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j <= rows; j++) {
-      const a = pts[i]?.[j];
-      const b = pts[i + 1]?.[j];
-      const d = pts[i]?.[j + 1];
-      const e = pts[i + 1]?.[j + 1];
-      if (a === undefined || b === undefined || d === undefined || e === undefined) continue;
-      const ledge = j === rows;
-      // A few grass ledges on the face too (one face in nine on the middle rows).
-      const green = j > 0 && j < rows - 1 && hash(i * 3 + 1, j * 5) < 0.11;
-      const pick = (k: number): number => (ledge || green ? GRASS : (ROCK[Math.floor(hash(i * 7 + k, j) * ROCK.length)] ?? 0xa6a0ad));
+      const a = i * per + j;
+      const b = (i + 1) * per + j;
       // Faces toward the valley: the arc runs one way, so wind each pair to face the middle.
-      tri(a, d, b, pick(0));
-      tri(b, d, e, pick(1));
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, fog: false }));
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
 };
 
 /** A strip of falling water, `top` wide at the lip and `bottom` wide at the foot. */
