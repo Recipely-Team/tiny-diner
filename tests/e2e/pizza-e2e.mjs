@@ -32,7 +32,7 @@ await p.waitForSelector('.inside-card');
 const after = await p.evaluate(() => window.__progress());
 check(`buying spends 350 coins (${before} → ${after.wallet})`, before - after.wallet === 350);
 check('the pizza place is owned', after.owned.includes('pizza-place'));
-check('five pizza days, the first one open', (await p.$$('.dayb')).length === 5 && (await p.$$('.dayb:not([disabled])')).length === 1);
+check('ten pizza days, the first one open', (await p.$$('.dayb')).length === 10 && (await p.$$('.dayb:not([disabled])')).length === 1);
 check('the kitchen shows the pizza set', await p.evaluate(() => window.__kitchen.place === 'pizza' && window.__kitchen.stations.some((s) => s.id === 'oven-1')));
 await p.waitForTimeout(800);
 await p.screenshot({ path: OUT + '/pizza-2-inside.png' });

@@ -22,6 +22,11 @@ export const PIZZA_DAYS: readonly DayConfig[] = [
   { day: 103, title: 'Sweet peppers', story: 'The market has the reddest peppers of the year. Chop, top, bake!', menu: ['margherita', 'funghi', 'pepperpie', 'marinara'], seconds: 125, every: 7.5, patience: 36, goals: [180, 330, 460] },
   { day: 104, title: 'Supreme night', story: 'Everything on one pizza: the Veggie Supreme joins the menu. Keep both ovens busy!', menu: ['funghi', 'pepperpie', 'supreme', 'margherita'], seconds: 130, every: 7, patience: 36, goals: [220, 400, 560], vip: 0.15 },
   { day: 105, title: 'Pizza party', story: 'The whole town wants pizza tonight. Every recipe, every oven, every chef!', menu: ['cheesybread', 'marinara', 'margherita', 'funghi', 'forest', 'pepperpie', 'supreme'], seconds: 140, every: 6.5, patience: 34, goals: [260, 460, 640], vip: 0.2 },
+  { day: 106, title: 'Date night', story: 'The café tables are open tonight. Two seats more, candles on, pizzas for two.', menu: ['margherita', 'funghi', 'forest', 'pepperpie'], seconds: 135, every: 6.5, patience: 36, seats: 5, goals: [240, 430, 600], vip: 0.15 },
+  { day: 107, title: 'Rainy Sunday', story: 'Rain on the windows and everyone comes in to warm up. Breads and margheritas fly out of the ovens!', menu: ['cheesybread', 'marinara', 'margherita', 'supreme'], seconds: 135, every: 6, patience: 34, goals: [250, 450, 620], vip: 0.15 },
+  { day: 108, title: "The critic's table", story: 'Gold crowns everywhere: the food critics are back, hungry and in a hurry.', menu: ['supreme', 'funghi', 'pepperpie', 'forest'], seconds: 140, every: 6.5, patience: 34, goals: [290, 520, 720], vip: 0.35 },
+  { day: 109, title: 'Family feast', story: 'Big families, every table full, every recipe on the menu.', menu: ['cheesybread', 'marinara', 'margherita', 'funghi', 'forest', 'pepperpie', 'supreme'], seconds: 145, every: 5.8, patience: 34, seats: 5, goals: [300, 540, 760], vip: 0.2 },
+  { day: 110, title: 'Best in town', story: 'The whole menu, the café tables, VIPs and a line out the door. This is the best pizza in town.', menu: ['cheesybread', 'marinara', 'margherita', 'funghi', 'forest', 'pepperpie', 'supreme'], seconds: 150, every: 5.5, patience: 32, seats: 5, goals: [330, 600, 840], vip: 0.25 },
 ];
 
 /** Which restaurant a day belongs to. */

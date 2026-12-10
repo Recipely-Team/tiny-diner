@@ -1,6 +1,6 @@
 // Pizza balance check: a simple bot plays whole pizza days solo on Normal, one pizza at a time
 // (no second oven, no planning ahead) — a floor for a real player. Prints coins against the goals.
-// Usage: PLAYWRIGHT=…/playwright/index.mjs node tests/e2e/pizza-balance.mjs [day …]   (days: 101–105)
+// Usage: PLAYWRIGHT=…/playwright/index.mjs node tests/e2e/pizza-balance.mjs [day …]   (days: 101–110)
 const { chromium } = await import(process.env.PLAYWRIGHT ?? 'playwright');
 const days = process.argv.slice(2).map(Number).filter((n) => n > 100);
 // The Mac's GPU (Metal via ANGLE): software GL runs a day at ~20 % speed (frame time is capped at 1/20 s).
@@ -8,7 +8,7 @@ const b = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '-
 const p = await (await b.newContext({ viewport: { width: Number(process.env.W ?? 320), height: Number(process.env.H ?? 180) } })).newPage();
 await p.goto(process.env.URL ?? 'http://localhost:5191/');
 await p.waitForSelector('[data-town], [data-places]', { timeout: 60000 });
-await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, owned: [...new Set([...x.owned, 'pizza-place'])], best: { ...x.best, 101: 1, 102: 1, 103: 1, 104: 1 }, mode: 'normal' })));
+await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, owned: [...new Set([...x.owned, 'pizza-place'])], best: { ...x.best, 101: 1, 102: 1, 103: 1, 104: 1, 105: 1, 106: 1, 107: 1, 108: 1, 109: 1 }, mode: 'normal' })));
 
 const hand = () => p.evaluate(() => JSON.stringify(window.__diner()?.cooks[0]?.hand ?? null));
 const over = () => p.evaluate(() => window.__diner()?.isOver !== false);

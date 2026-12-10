@@ -139,7 +139,8 @@ describe('pizza place (pure domain)', () => {
     expect(unlockedDay('pizza', { '1': 3, '2': 3, '7': 2 })).toBe(101);
     expect(unlockedDay('pizza', { '101': 1, '102': 2 })).toBe(103);
     expect(unlockedDay('burger', { '101': 3, '102': 3 })).toBe(1);
-    expect(unlockedDay('pizza', { '105': 3 })).toBe(105);
+    expect(unlockedDay('pizza', { '105': 3 })).toBe(106);
+    expect(unlockedDay('pizza', { '110': 3 })).toBe(110);
     for (const d of PIZZA_DAYS) {
       expect(d.day).toBeGreaterThan(PIZZA_DAY_BASE);
       expect(d.day).toBeLessThanOrEqual(200);
