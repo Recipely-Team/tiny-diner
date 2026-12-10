@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { homeWindowTexture } from '@presentation/world/home-window';
 import { toonMap } from '@presentation/world/materials';
 
 /**
@@ -80,10 +81,11 @@ export const skinMetres = (name: SkinName): number => SKINS[name].metres;
 
 const glassCache = new Map<string, THREE.MeshBasicMaterial>();
 /** A lit window's painted view (plain warm glass without it). */
-export const windowView = (kind: keyof typeof GLASS, fallback: number): THREE.MeshBasicMaterial => {
+export const windowView = (kind: keyof typeof GLASS | 'home', fallback: number): THREE.MeshBasicMaterial => {
   const hit = glassCache.get(kind);
   if (hit !== undefined) return hit;
-  const tex = GLASS[kind];
+  // A house's window shows a home (lace curtains, lamplight), never a restaurant's booths.
+  const tex = kind === 'home' ? homeWindowTexture() : GLASS[kind];
   const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
   glassCache.set(kind, m);
   return m;

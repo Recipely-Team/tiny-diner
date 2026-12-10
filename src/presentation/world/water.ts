@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { ribbon, RIVER_LINE } from '@presentation/world/landscape';
 import { SQUARE, STREAM_LINE } from '@presentation/world/town-layout';
+import { insideLake } from '@presentation/world/lake-shape';
+import { streamLift } from '@presentation/world/stream-level';
 
 /**
  * Moving water (2026-11-27, owner: "the river should have animation", "the pool should have
@@ -58,7 +60,7 @@ export class Water {
     this.flow.push(river, spill);
     this.root.add(ribbon(RIVER_LINE, 2.4, -0.1, glaze(river, 0.5), 500));
     // The waterfall's stream runs the same streaks down to the lake (its pool lies at the first point).
-    this.root.add(ribbon(STREAM_LINE, 1.8, 0.07, glaze(river, 0.5), 220));
+    this.root.add(ribbon(STREAM_LINE, 1.8, (x, z) => -0.1 + streamLift(x, z), glaze(river, 0.5), 260, (x, z) => insideLake(x, z, -0.6)));
     // The fountain: ripples in the basin, a bobbing spout, the bowl's spill running down.
     const f = SQUARE.fountain;
     for (let i = 0; i < 3; i++) {

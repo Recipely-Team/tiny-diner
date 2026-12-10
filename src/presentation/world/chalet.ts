@@ -52,7 +52,7 @@ const ROOF_TINT = 0x6e5040;
 
 /** A shuttered window on a wall facing +z (local), centre at (x, y). */
 const windowAt = (g: THREE.Group, x: number, y: number, z: number, w = 0.42, h = 0.48): void => {
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), windowView('inn', C.glass));
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), windowView('home', C.glass));
   glass.position.set(x, y, z + 0.005);
   const frame = box(w + 0.08, 0.05, 0.05, 0xffffff, false);
   frame.position.set(x, y - h / 2 - 0.02, z + 0.03);
@@ -71,8 +71,9 @@ export const chalet = (s: number): THREE.Group => {
   const G = 1.05;
   const U = 1.15;
   // Ground floor: white plaster on a stone plinth, grey corner stones.
-  const plinth = painted(new THREE.BoxGeometry(W + 0.06, 0.32, D + 0.06), 'stone', 0xffffff, C.stone);
-  plinth.position.y = 0.16;
+  // The stone base runs a metre into the ground, so on a slope it never floats (owner's screenshot).
+  const plinth = painted(new THREE.BoxGeometry(W + 0.06, 1.32, D + 0.06), 'stone', 0xffffff, C.stone);
+  plinth.position.y = 0.32 - 0.66;
   const ground = box(W, G, D, C.plaster, 0.02);
   ground.position.y = G / 2;
   g.add(plinth, ground);
@@ -134,19 +135,49 @@ export const chalet = (s: number): THREE.Group => {
   for (const side of [-1, 1]) {
     const sideDeck = box(0.45, 0.07, D, C.logDark, 0.01);
     sideDeck.position.set(side * (W / 2 + 0.22), deckY, 0);
-    const sideRail = box(0.05, 0.3, D, C.log, 0.008);
-    sideRail.position.set(side * (W / 2 + 0.42), deckY + 0.18, 0);
-    g.add(sideDeck, sideRail);
+    g.add(sideDeck);
   }
-  const rail = box(W + 0.5, 0.3, 0.05, C.log, 0.008);
-  rail.position.set(0, deckY + 0.18, D / 2 + 0.48);
-  g.add(rail);
-  // Geraniums along the rail: a green strip with a red one on top (two boxes, not 18 spheres).
-  const leaves = box(W + 0.4, 0.12, 0.16, C.leaf);
-  leaves.position.set(0, deckY + 0.37, D / 2 + 0.5);
-  const blooms = box(W + 0.3, 0.1, 0.14, C.geranium);
-  blooms.position.set(0, deckY + 0.47, D / 2 + 0.5);
-  g.add(leaves, blooms);
+  // A carved railing (owner 2026-12-10: the flat red-and-green strip was "too ugly"): a handrail
+  // and a bottom rail with square balusters, on the front and both sides.
+  const railH = 0.42;
+  const runs: [number, number, number, number][] = [
+    [0, D / 2 + 0.48, W + 0.5, 0],
+    [-(W / 2 + 0.42), 0.12, D + 0.72, Math.PI / 2],
+    [W / 2 + 0.42, 0.12, D + 0.72, Math.PI / 2],
+  ];
+  for (const [x, z, len, rot] of runs) {
+    const run = new THREE.Group();
+    for (const y of [deckY + 0.08, deckY + railH]) {
+      const r = box(len, 0.05, 0.07, C.log);
+      r.position.y = y;
+      run.add(r);
+    }
+    const n = Math.round(len / 0.16);
+    for (let k = 0; k <= n; k++) {
+      const post = box(0.04, railH - 0.06, 0.04, k % 4 === 0 ? C.logDark : C.log);
+      post.position.set(-len / 2 + (k * len) / n, deckY + 0.06 + (railH - 0.06) / 2, 0);
+      run.add(post);
+    }
+    run.position.set(x, 0, z);
+    run.rotation.y = rot;
+    g.add(run);
+  }
+  // Flower boxes hung on the front rail: wooden troughs spilling green with red geranium heads.
+  for (const bx of [-(W / 4 + 0.2), W / 4 + 0.2]) {
+    const trough = painted(new THREE.BoxGeometry(W / 2 - 0.3, 0.16, 0.18), 'oak', LOG_TINT, C.log);
+    trough.position.set(bx, deckY + railH + 0.06, D / 2 + 0.56);
+    g.add(trough);
+    const cnt = 5;
+    for (let k = 0; k < cnt; k++) {
+      const px = bx - (W / 2 - 0.5) / 2 + (k * (W / 2 - 0.5)) / (cnt - 1);
+      const leaf = plain(new THREE.IcosahedronGeometry(0.11, 0), C.leaf);
+      leaf.scale.set(1.2, 0.8, 1);
+      leaf.position.set(px, deckY + railH + 0.16, D / 2 + 0.58);
+      const bloom = plain(new THREE.IcosahedronGeometry(0.075, 0), k % 3 === 1 ? 0xff6f8a : C.geranium);
+      bloom.position.set(px + 0.03, deckY + railH + 0.24, D / 2 + 0.6);
+      g.add(leaf, bloom);
+    }
+  }
   // A door at one end of the ground floor.
   const door = box(0.5, 0.82, 0.05, C.logDark, 0.01);
   door.position.set(W / 2 - 0.45, 0.41 + 0.1, D / 2 + 0.03);

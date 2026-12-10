@@ -25,7 +25,10 @@ await p.evaluate(() => window.__diner().update(999, 0));
 await p.waitForSelector('[data-menu]', { timeout: 20000 });
 check('the results card offers the pizza place once the savings cover it', (await p.$('[data-pizza]')) !== null);
 await p.click('[data-pizza]');
-await p.waitForSelector('[data-buy]');
+// Walks between the two restaurants (~19 m) take ~30 s at software GL's ~3.5 fps (the game caps
+// each frame's step; under 8 s on a phone): 60 s, as for the bake below.
+const WALK = { timeout: 60000 };
+await p.waitForSelector('[data-buy]', WALK);
 check('…and the offer opens its buy card', (await p.$('[data-buy]:not([disabled])')) !== null);
 await p.click('[data-back]');
 await p.waitForSelector('[data-places]');
@@ -33,13 +36,13 @@ await p.waitForSelector('[data-places]');
 await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: 230 })));
 await p.click('[data-places]');
 await p.click('[data-place="diner"]');
-await p.waitForSelector('[data-switch]');
+await p.waitForSelector('[data-switch]', WALK);
 check(`the burger menu counts down to the pizza place (${await p.textContent('[data-switch]')})`, /120/.test(await p.textContent('[data-switch]')));
 await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: 1000 })));
 // The Places menu reaches the pizza place; not owned yet, it sells itself.
 await p.click('[data-places]');
 await p.click('[data-place="pizza"]');
-await p.waitForSelector('[data-buy]');
+await p.waitForSelector('[data-buy]', WALK);
 await p.screenshot({ path: OUT + '/pizza-1-buy.png' });
 const before = await p.evaluate(() => window.__progress().wallet);
 await p.click('[data-buy]');

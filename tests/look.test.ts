@@ -75,3 +75,44 @@ describe('paths off the street', () => {
     }
   });
 });
+
+describe('village cottages', () => {
+  // Cottages are placed by hand in village-plan.ts; none may stand on a road, rail, river, stream,
+  // lake, another cottage or a district's plot (owner 2026-12-10: "buildings are too close").
+  it('each stands on open land, clear of the others', async () => {
+    const { COTTAGES, cottageBox } = await import('@presentation/world/village-plan');
+    const { ROAD_LINE, RAIL_LINE, STREAM_LINE, inLake, DINER, PIZZA, FARM, ORCHARD, SQUARE, SHOPS, MILL } = await import('@presentation/world/town-layout');
+    const { RIVER_LINE, distTo } = await import('@presentation/world/valley');
+    const bad: string[] = [];
+    const boxes = COTTAGES.map(cottageBox);
+    const plots = [DINER, PIZZA, FARM, ORCHARD, SHOPS, { x0: SQUARE.x0, x1: SQUARE.x1, z0: SQUARE.z0, z1: SQUARE.z1 }, { x0: MILL.x - 2.5, x1: MILL.x + 2.5, z0: MILL.z - 2.5, z1: MILL.z + 2.5 }];
+    boxes.forEach((b, i) => {
+      for (let u = 0; u <= 4; u++) {
+        for (let v = 0; v <= 4; v++) {
+          const x = b.x0 + ((b.x1 - b.x0) * u) / 4;
+          const z = b.z0 + ((b.z1 - b.z0) * v) / 4;
+          if (distTo(ROAD_LINE, x, z) < 2.2 || distTo(RAIL_LINE, x, z) < 2.6 || distTo(RIVER_LINE, x, z) < 3.2 || distTo(STREAM_LINE, x, z) < 2.4 || inLake(x, z, 1)) bad.push(`cottage ${i} on a line or water at (${x.toFixed(1)}, ${z.toFixed(1)})`);
+        }
+      }
+      for (const p of plots) if (b.x0 < p.x1 + 1 && b.x1 > p.x0 - 1 && b.z0 < p.z1 + 1 && b.z1 > p.z0 - 1) bad.push(`cottage ${i} on a district plot`);
+      boxes.forEach((o, j) => {
+        if (j > i && b.x0 < o.x1 + 1 && b.x1 > o.x0 - 1 && b.z0 < o.z1 + 1 && b.z1 > o.z0 - 1) bad.push(`cottages ${i} and ${j} closer than 1 m`);
+      });
+    });
+    expect([...new Set(bad)]).toEqual([]);
+  });
+});
+
+describe('the stream meets the lake', () => {
+  // Owner 2026-12-10: the stream lay on the lake as a raised strip with its own sand banks.
+  it('lies at the lake levels in the valley and ends its banks at the lake sand', async () => {
+    const { streamLift, streamMouth } = await import('@presentation/world/stream-level');
+    const { insideLake } = await import('@presentation/world/lake-shape');
+    const { LAKE } = await import('@presentation/world/town-layout');
+    const m = streamMouth();
+    expect(streamLift(m.x, m.z)).toBe(0);
+    expect(insideLake(m.x, m.z, 1.4)).toBe(true);
+    expect(insideLake(m.x, m.z, 0)).toBe(false);
+    expect(insideLake(LAKE.x, LAKE.z, 0)).toBe(true);
+  });
+});

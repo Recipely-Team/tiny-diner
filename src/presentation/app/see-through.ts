@@ -10,10 +10,10 @@ import * as THREE from 'three';
  *
  * @remarks
  * - **Capsule:** fragments inside a capsule round the line from the camera to the chef, in front of
- *   the chef, and higher than its feet (the ground and the road are never cut) dither out, softly at
- *   the edge, so they leave a faint ghost rather than a hole.
- * - **Near the lens:** anything nearer than `NEAR.full` to the camera dithers out completely, fading
- *   in by `NEAR.none` (no lamp post fills the screen).
+ *   the chef, and higher than its feet (the ground and the road are never cut) are cut away, with
+ *   a thin dithered rim (a dithered ghost over the whole object crawled and flickered).
+ * - **Near the lens:** anything nearer than `NEAR.full` to the camera is cut, fading in by
+ *   `NEAR.none` (only what touches the lens; a wider band flickered trees as the camera turned).
  * - **Dither, not blending:** a 4×4 Bayer pattern discards pixels — no sorting, no transparent pass,
  *   shadows unchanged. One uniform switches it off for a day (the kitchen's diorama camera).
  * - **Patched once:** every built-in mesh material in the scene gets the same few uniforms; custom
@@ -27,7 +27,9 @@ const uniforms = {
 /** Capsule radius round the line of sight: at the chef and at the camera end. */
 const RADIUS = { chef: 1.1, cam: 1.9 } as const;
 /** The near-lens fade: fully gone inside `full`, untouched past `none`. */
-const NEAR = { full: 1.6, none: 3.4 } as const;
+// Only what is at the lens itself (owner 2026-12-10: trees 2–3 m away dithered in and out as the
+// camera turned — "woods are flickering when my camera angle changes").
+const NEAR = { full: 0.5, none: 1.2 } as const;
 /** How far in front of the chef the cut stops (the chef and what it holds stay whole). */
 const KEEP = 0.9;
 /** Fragments lower than this over the chef's feet are ground and are never cut. */
@@ -65,7 +67,9 @@ if (uSeeOn > 0.5) {
   if (seeAlong > 0.0 && seeAlong < seeLen - ${KEEP.toFixed(2)} && vSeeWorld.y > uSeeChef.y - ${CHEST.toFixed(2)} + ${FLOOR.toFixed(2)}) {
     float seeOff = length(seeRel - seeDir * seeAlong);
     float seeR = mix(${RADIUS.cam.toFixed(2)}, ${RADIUS.chef.toFixed(2)}, seeAlong / seeLen);
-    seeFade = (1.0 - smoothstep(seeR * 0.55, seeR, seeOff)) * 0.82;
+    // A clean cut with a thin dithered rim, not a see-through ghost: a ghost is scattered pixels
+    // that crawl as the camera moves, which reads as flicker.
+    seeFade = 1.0 - smoothstep(seeR * 0.8, seeR, seeOff);
   }
   float seeNear = 1.0 - smoothstep(${NEAR.full.toFixed(2)}, ${NEAR.none.toFixed(2)}, length(seeRel));
   seeFade = max(seeFade, seeNear);

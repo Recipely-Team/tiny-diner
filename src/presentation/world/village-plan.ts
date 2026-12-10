@@ -9,6 +9,9 @@ export const COTTAGES: readonly { readonly x: number; readonly z: number; readon
   { x: -3.2, z: 23.6, rot: Math.PI, w: 4.0, d: 3.0, wall: 0x9fbf8e },
   { x: 18.6, z: 11.6, rot: -Math.PI / 2, w: 3.8, d: 3.0, wall: 0xb8432f },
   { x: 8.6, z: 25.6, rot: Math.PI, w: 3.6, d: 2.8, wall: 0xf1e6d2 },
+  { x: -24.5, z: 28.4, rot: Math.PI, w: 3.8, d: 3.0, wall: 0x9fbf8e },
+  { x: -5.4, z: 28.0, rot: Math.PI, w: 3.6, d: 3.0, wall: 0xb8432f },
+  { x: 18.8, z: 17.0, rot: -Math.PI / 2, w: 3.6, d: 2.8, wall: 0xe9c25a },
 ];
 
 /** A cottage's ground box (axis-aligned; cottages turn by quarter turns). */

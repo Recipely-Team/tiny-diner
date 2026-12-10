@@ -111,7 +111,7 @@ export const mountainAt = (x: number, z: number): number => {
 const COL = { grass: new THREE.Color(0x7fd35e), forest: new THREE.Color(0x3f9a4f), rock: new THREE.Color(0x7f8799), rockShade: new THREE.Color(0x565e74), glacier: new THREE.Color(0xb9e1f4), snow: new THREE.Color(0xffffff), shade: new THREE.Color(0xc4dcf2), air: new THREE.Color(0xc9e2f5) } as const;
 
 /** Painted forests on the foothills and lower slopes, in patches (two instanced meshes). */
-const slopeForest = (): THREE.Group => {
+const slopeForest = (keepOff: (x: number, z: number) => boolean): THREE.Group => {
   const g = new THREE.Group();
   const pines: THREE.Matrix4[] = [];
   const rounds: THREE.Matrix4[] = [];
@@ -127,6 +127,7 @@ const slopeForest = (): THREE.Group => {
     const h = mountainAt(x, z);
     if (h > 22 || fbm(x / 14 + 5, z / 14) < 0.5) continue;
     // Never on the road or in the river where they run out of the valley.
+    if (keepOff(x, z)) continue;
     if (distTo(ROAD_LINE, x, z) < 4.5 || distTo(RIVER_LINE, x, z) < 5 || distTo(RAIL_LINE, x, z) < 4.5 || distTo(STREAM_LINE, x, z) < 4 || inLake(x, z, 2) || nearFalls(x, z, 2)) continue;
     const steep = Math.abs(mountainAt(x + 1, z) - h) + Math.abs(mountainAt(x, z + 1) - h);
     if (steep > 1.3) continue;
@@ -158,59 +159,59 @@ const slopeForest = (): THREE.Group => {
 };
 
 /**
- * Faceted like ChatGPT's alpine painting: every triangle takes one colour from its own height and
- * slope, so snow ends in crisp edges — white on the gentler faces, dark rock on the steep ones,
- * pale blue where a snowy face turns from the sun, icy glacier blue in the high flat basins.
+ * Smooth alpine slopes (owner 2026-12-10: "they are like made with squares and triangles, they should
+ * be smooth"): one indexed mesh with shared, averaged normals and a colour per vertex from its height
+ * and slope — meadow and forest low down, blue-grey rock on the steep faces, snow on the gentler
+ * high ones, pale blue where a snowy face turns from the sun, glacier blue in the high flat basins.
+ *
+ * @remarks
+ * - Indexed: ~29k vertices instead of the faceted mesh's ~173k for the same 58k triangles, so it
+ *   is lighter on phones as well as smoother.
  */
-export const buildMountains = (): THREE.Group => {
+export const buildMountains = (keepOff: (x: number, z: number) => boolean = () => false): THREE.Group => {
   const size = 540;
   const seg = 170;
-  const plane = new THREE.PlaneGeometry(size, size, seg, seg);
-  plane.rotateX(-Math.PI / 2);
-  plane.translate(CENTER.x, 0, CENTER.z);
-  const pp = plane.getAttribute('position');
-  for (let i = 0; i < pp.count; i++) pp.setY(i, mountainAt(pp.getX(i), pp.getZ(i)) - 0.2);
-  plane.deleteAttribute('uv');
-  const g = plane.toNonIndexed();
-  g.computeVertexNormals();
+  const g = new THREE.PlaneGeometry(size, size, seg, seg);
+  g.rotateX(-Math.PI / 2);
+  g.translate(CENTER.x, 0, CENTER.z);
   const pos = g.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) pos.setY(i, mountainAt(pos.getX(i), pos.getZ(i)) - 0.2);
+  g.deleteAttribute('uv');
+  g.computeVertexNormals();
   const nrm = g.getAttribute('normal');
   const colors = new Float32Array(pos.count * 3);
   const snowW = new Float32Array(pos.count);
   const c = new THREE.Color();
-  for (let t = 0; t < pos.count; t += 3) {
-    const x = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3;
-    const h = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3;
-    const z = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3;
+  for (let t = 0; t < pos.count; t++) {
+    const x = pos.getX(t);
+    const h = pos.getY(t);
+    const z = pos.getZ(t);
     const ny = nrm.getY(t);
     const away = Math.max(0, -(nrm.getX(t) * 0.75 + nrm.getZ(t) * 0.35));
-    const jitter = (hash(t, 5) - 0.5) * 0.06;
     // Meadow and forest below the tree line.
     c.copy(COL.grass).lerp(COL.forest, ramp(2, 9, h) * (0.6 + 0.4 * ramp(0.4, 0.6, fbm(x / 9, z / 9))));
     const treeLine = 15 + (fbm(x / 11, z / 11) - 0.5) * 8;
-    let snow = 0;
-    if (h > treeLine || (ny < 0.6 && h > 8)) {
-      // Bare rock, darker on the faces turned from the sun.
-      c.copy(COL.rock).lerp(COL.rockShade, Math.min(1, away * 1.2 + (ny < 0.5 ? 0.25 : 0)));
-      // Snow: a ragged line, lower on the gentle faces; steep faces stay rock.
-      const line = 23 + (noise(x / 6, z / 6) - 0.5) * 9 - (ny - 0.6) * 18;
-      if (h > line && ny > 0.42) {
-        snow = 1;
-        c.copy(COL.snow).lerp(COL.shade, Math.min(1, away * 1.4));
-        if (h > 30 && ny > 0.85) c.lerp(COL.glacier, 0.45);
-      }
+    // Soft blends instead of crisp per-face steps: rock fades in over the tree line, snow over its line.
+    const rockK = Math.max(ramp(treeLine - 2, treeLine + 2, h), ny < 0.6 && h > 8 ? ramp(0.6, 0.45, ny) : 0);
+    if (rockK > 0) {
+      const rock = COL.rock.clone().lerp(COL.rockShade, Math.min(1, away * 1.2 + (ny < 0.5 ? 0.25 : 0)));
+      c.lerp(rock, rockK);
     }
-    c.offsetHSL(0, 0, jitter);
+    const line = 23 + (noise(x / 6, z / 6) - 0.5) * 9 - (ny - 0.6) * 18;
+    const snow = ramp(line - 1.5, line + 1.5, h) * ramp(0.38, 0.5, ny);
+    if (snow > 0) {
+      const white = COL.snow.clone().lerp(COL.shade, Math.min(1, away * 1.4));
+      if (h > 30 && ny > 0.85) white.lerp(COL.glacier, 0.45);
+      c.lerp(white, snow);
+    }
     const r = Math.hypot(x - CENTER.x, z - CENTER.z);
     c.lerp(COL.air, ramp(110, 260, r) * 0.3);
-    for (let k = 0; k < 3; k++) {
-      colors.set([c.r, c.g, c.b], (t + k) * 3);
-      snowW[t + k] = snow;
-    }
+    colors.set([c.r, c.g, c.b], t * 3);
+    snowW[t] = snow;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   g.setAttribute('snoww', new THREE.BufferAttribute(snowW, 1));
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, flatShading: true });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false });
   // Snow keeps most of its brightness in the shade (its blue tint is painted in).
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
@@ -225,6 +226,6 @@ export const buildMountains = (): THREE.Group => {
   m.castShadow = false;
   const root = new THREE.Group();
   root.userData['dynamic'] = true;
-  root.add(m, slopeForest());
+  root.add(m, slopeForest(keepOff));
   return root;
 };

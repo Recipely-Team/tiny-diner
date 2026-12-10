@@ -19,7 +19,7 @@ import { ribbon } from '@presentation/world/landscape';
 const H = 2.4;
 const RISE = 1.25;
 /** Roof colours by cottage, mostly warm reds like the concept map's roofs, one slate. */
-const ROOFS = [0x4f5a63, 0xa8452f, 0x9a3b2c, 0xb5523a, 0xa8452f] as const;
+const ROOFS = [0x4f5a63, 0xa8452f, 0x9a3b2c, 0xb5523a, 0xa8452f, 0x9a3b2c, 0xb5523a, 0xa8452f] as const;
 const DOOR = 0x4d6b45;
 
 const darker = (c: number, k: number): number => new THREE.Color(c).multiplyScalar(k).getHex();
@@ -59,7 +59,7 @@ const cottage = (w: number, d: number, wall: number, roofColor: number): THREE.G
   knob.position.set(0.28, 0.95, d / 2 + 0.12);
   g.add(frame, door, knob);
   for (const s of [-1, 1]) {
-    const win = paneWindow(0.78, 0.82, 2, 2, false);
+    const win = paneWindow(0.78, 0.82, 2, 2, false, 'home');
     win.position.set(s * (w / 2 - 0.85), 0.95, d / 2);
     const box = flowerBox(0.86);
     box.position.set(s * (w / 2 - 0.85), 0.72, d / 2 + 0.17);
@@ -68,7 +68,7 @@ const cottage = (w: number, d: number, wall: number, roofColor: number): THREE.G
   const lamp = wallLantern();
   lamp.position.set(0.72, 1.7, d / 2);
   g.add(lamp);
-  const back = paneWindow(0.7, 0.74, 2, 2, false);
+  const back = paneWindow(0.7, 0.74, 2, 2, false, 'home');
   back.rotation.y = Math.PI;
   back.position.set(-w * 0.2, 1.0, -d / 2);
   g.add(back);

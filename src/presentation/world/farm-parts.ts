@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { mesh, toon } from '@presentation/world/materials';
-import { SW, cornerBoard, detail, sbox, type WallColors } from '@presentation/world/swedish-parts';
+import { mesh } from '@presentation/world/materials';
+import { SW, skinBox, cornerBoard, detail, sbox, type WallColors } from '@presentation/world/swedish-parts';
 import { gableRoof } from '@presentation/world/swedish-roof';
 
 /**
@@ -12,33 +12,33 @@ import { gableRoof } from '@presentation/world/swedish-roof';
 const F = { pole: 0xa39d92, poleDark: 0x8c8679, band: 0x7d6a4c, barn: 0xb8473a, batten: 0xa13e33, roof: 0x4f5b4c, seam: 0x404a3e, straw: 0xf2c75c, wood: 0x9c6a3e, rooster: 0x5a4636 } as const;
 const BARN: WallColors = { wall: F.barn, batten: F.batten, roof: F.roof, seam: F.seam, skin: 'boards' };
 
-/** A gärdesgård from a to b: grey poles laid leaning along it between pairs of posts with bands. */
+/**
+ * A farm post-and-rail fence from `a` to `b` (owner 2026-12-10: the diagonal gärdesgård poles were
+ * "too ugly and not realistic"): round weathered posts about every 1.7 m with a sloped top, and two
+ * split rails between them in oak, each with a slight sag and its own shade, as on real pasture fences.
+ *
+ * @remarks
+ * - Cheap: two rails a bay and one post, about a tenth of the old fence's pieces; all static boxes
+ *   and cylinders that the town's static merge folds into a few draw calls.
+ */
 export const poleFence = (a: THREE.Vector3, b: THREE.Vector3): THREE.Group => {
   const g = new THREE.Group();
   const len = a.distanceTo(b);
-  const tilt = 0.62;
-  const rise = 0.72;
-  const run = rise / Math.tan(tilt);
-  const poleLen = rise / Math.sin(tilt);
-  const geo = new THREE.CylinderGeometry(0.035, 0.035, poleLen, 6);
-  for (let u = 0, i = 0; u + run <= len + 0.001; u += 0.2, i++) {
-    const pole = new THREE.Mesh(geo, toon(i % 3 === 0 ? F.poleDark : F.pole));
-    pole.rotation.z = -(Math.PI / 2 - tilt);
-    pole.position.set(u + run / 2, 0.08 + rise / 2, (i % 2) * 0.04 - 0.02);
-    g.add(pole);
-  }
-  const n = Math.max(1, Math.round(len / 1.3));
+  const n = Math.max(1, Math.round(len / 1.7));
+  const bay = len / n;
   for (let k = 0; k <= n; k++) {
-    const u = (k / n) * len;
-    for (const s of [-1, 1]) {
-      const post = detail(0.07, 0.95, 0.07, F.poleDark);
-      post.position.set(u, 0.47, s * 0.09);
-      g.add(post);
-    }
-    for (const y of [0.35, 0.7]) {
-      const band = detail(0.1, 0.06, 0.26, F.band);
-      band.position.set(u, y, 0);
-      g.add(band);
+    const post = mesh(new THREE.CylinderGeometry(0.065, 0.075, 1.0, 8), k % 2 === 0 ? 0x7d5f44 : 0x8a6b4d, { outline: 0.012 });
+    post.position.set(k * bay, 0.5, 0);
+    const cap = mesh(new THREE.CylinderGeometry(0.02, 0.07, 0.08, 8), 0x6b513a, { outline: false, shadow: false });
+    cap.position.set(k * bay, 1.04, 0);
+    g.add(post, cap);
+  }
+  for (let k = 0; k < n; k++) {
+    for (const [y, dz, sag] of [[0.42, 0.07, 0.015], [0.8, 0.07, 0.025]] as const) {
+      const { part: rail } = skinBox(bay + 0.12, 0.1, 0.06, 'oak', (k + (y > 0.5 ? 1 : 0)) % 2 === 0 ? 0xc9b8a2 : 0xb8a690, F.pole, 0.01);
+      rail.position.set((k + 0.5) * bay, y - sag, dz);
+      rail.rotation.z = ((k * 7 + (y > 0.5 ? 3 : 0)) % 5 - 2) * 0.006;
+      g.add(rail);
     }
   }
   g.position.copy(a);

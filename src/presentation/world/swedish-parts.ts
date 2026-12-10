@@ -123,7 +123,7 @@ export const flowerBox = (w: number, box: number = SW.wood): THREE.Group => {
 };
 
 /** A many-paned white window, warm-lit, `cols` × `rows` panes, with a flower box under it. */
-export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = true, view: 'diner' | 'inn' = 'inn'): THREE.Group => {
+export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = true, view: 'diner' | 'inn' | 'home' = 'inn'): THREE.Group => {
   const g = new THREE.Group();
   const frame = sbox(w + 0.2, h + 0.2, 0.08, SW.frame, 0.014);
   frame.position.set(0, h / 2, 0.02);

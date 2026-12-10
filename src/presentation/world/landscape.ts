@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
 import { FOOTBRIDGE, POOL, ROAD_LINE, STREAM_LINE } from '@presentation/world/town-layout';
+import { insideLake } from '@presentation/world/lake-shape';
+import { nearChalet } from '@presentation/world/chalet-spots';
+import { streamLift, streamMouth } from '@presentation/world/stream-level';
 import { painted } from '@presentation/world/textures';
 import { RIVER_LINE } from '@presentation/world/valley';
 import { buildForest } from '@presentation/world/forest';
@@ -36,7 +39,7 @@ export { RIVER_LINE } from '@presentation/world/valley';
 
 /** A ribbon along a smooth curve through `pts` (x, z): a flat strip `width` wide at height `y`. */
 /** A ribbon along the curve through `pts`; `skip(x, z)` leaves out the stretches where it is true (water). */
-export const ribbon = (pts: readonly (readonly [number, number])[], width: number, y: number, color: number | THREE.Material, steps = 220, skip?: (x: number, z: number) => boolean): THREE.Mesh => {
+export const ribbon = (pts: readonly (readonly [number, number])[], width: number, y: number | ((x: number, z: number) => number), color: number | THREE.Material, steps = 220, skip?: (x: number, z: number) => boolean): THREE.Mesh => {
   const curve = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
   const p = curve.getSpacedPoints(steps);
   const pos: number[] = [];
@@ -50,7 +53,8 @@ export const ribbon = (pts: readonly (readonly [number, number])[], width: numbe
     const b = p[Math.min(p.length - 1, i + 1)] as THREE.Vector3;
     const side = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize().multiplyScalar(width / 2);
     const c = p[i] as THREE.Vector3;
-    pos.push(c.x + side.x, y, c.z + side.z, c.x - side.x, y, c.z - side.z);
+    const h = typeof y === 'number' ? y : y(c.x, c.z);
+    pos.push(c.x + side.x, h, c.z + side.z, c.x - side.x, h, c.z - side.z);
     if (i > 0 && skip?.(c.x, c.z) !== true) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
   }
   const g = new THREE.BufferGeometry();
@@ -168,8 +172,22 @@ export const buildLandscape = (): THREE.Group => {
   root.add(ribbon(RIVER_LINE, 4.0, -0.112, C.bank, 500), ribbon(RIVER_LINE, 3.0, -0.108, C.waterDeep, 500), ribbon(RIVER_LINE, 1.6, -0.104, C.water, 500));
   // The waterfall's plunge pool and the stream down the foothills into the alpine lake (2026-12-10).
   // Above y 0: the foothills are carved down to 0 along it (`mountainAt`), the valley floor sits lower.
-  root.add(ribbon(STREAM_LINE, 3.0, 0.04, C.bank, 220), ribbon(STREAM_LINE, 2.2, 0.05, C.waterDeep, 220), ribbon(STREAM_LINE, 1.1, 0.06, C.water, 220));
-  for (const [grow, y, color] of [[1.25, 0.04, C.bank], [1.0, 0.05, C.waterDeep], [0.7, 0.06, C.water]] as const) {
+  // In the valley it lies at the lake's own levels and runs into it: its banks stop at the lake's
+  // sand, its deep water at the sand's inner edge, its light water a little into the shallows, and a
+  // sand fan widens the shore where it enters (owner 2026-12-10: "river should connect the lake naturally").
+  const at = (base: number) => (x: number, z: number): number => base + streamLift(x, z);
+  root.add(
+    ribbon(STREAM_LINE, 3.0, at(-0.117), C.bank, 260, (x, z) => insideLake(x, z, 1.4)),
+    ribbon(STREAM_LINE, 2.2, at(-0.11), C.waterDeep, 260, (x, z) => insideLake(x, z, 0.5)),
+    ribbon(STREAM_LINE, 1.3, at(-0.106), C.water, 260, (x, z) => insideLake(x, z, -0.6)),
+  );
+  const mouth = streamMouth();
+  const fan = new THREE.Mesh(new THREE.CircleGeometry(1, 32), toon(0xe3d6b4));
+  fan.rotation.x = -Math.PI / 2;
+  fan.scale.set(3.4, 2.6, 1);
+  fan.position.set(mouth.x, -0.119, mouth.z);
+  root.add(fan);
+  for (const [grow, y, color] of [[1.25, 0.048, C.bank], [1.0, 0.055, C.waterDeep], [0.7, 0.059, C.water]] as const) {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40), toon(color));
     disc.rotation.x = -Math.PI / 2;
     disc.scale.set(POOL.rx * grow, POOL.rz * grow, 1);
@@ -188,7 +206,8 @@ export const buildLandscape = (): THREE.Group => {
   root.add(ribbon([[FOOTBRIDGE.x, FOOTBRIDGE.z - 2.3], [FOOTBRIDGE.x + 0.6, -11.5], [FOOTBRIDGE.x - 0.4, -15], [FOOTBRIDGE.x + 1.5, -19]], 1.0, -0.11, C.bank, 40));
   // The horizon: real 3D mountain ranges round the valley (the stretched panorama looked "ugly and
   // too close"; owner 2026-11-28).
-  root.add(buildMountains());
+  // The slope forest keeps off the foothill chalets (trees grew through their roofs).
+  root.add(buildMountains((x, z) => nearChalet(x, z, 4.5)));
   // A windmill on the south meadow and a cave north of the river (owner 2026-11-28).
   root.add(buildLandmarks());
   // Switzerland: chalets and a church on the green foothills, wildflowers everywhere (`alpine.ts`).

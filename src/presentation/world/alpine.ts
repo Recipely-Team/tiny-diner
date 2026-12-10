@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
 import { chalet } from '@presentation/world/chalet';
-import { mountainAt } from '@presentation/world/mountains';
-import { DINER, FARM, LAKE, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
-import { LANE, onCottage } from '@presentation/world/village-plan';
-import { RIVER_LINE, distTo, edgeOf } from '@presentation/world/valley';
+import { chaletSpots, open } from '@presentation/world/chalet-spots';
+import { LAKE } from '@presentation/world/town-layout';
+import { shore } from '@presentation/world/lake-shape';
+import { edgeOf } from '@presentation/world/valley';
 
 /**
  * Switzerland in the valley (owner 2026-11-28: "make the map like Switzerland — white snowy
@@ -21,17 +21,6 @@ import { RIVER_LINE, distTo, edgeOf } from '@presentation/world/valley';
 const hash = (a: number, b: number): number => {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
-};
-
-/** Clear of the roads, the river, the railway and the town's built places. */
-const open = (x: number, z: number, margin: number): boolean => {
-  if (distTo(ROAD_LINE, x, z) < 2.2 + margin || distTo(RIVER_LINE, x, z) < 3 + margin || distTo(RAIL_LINE, x, z) < 2.4 + margin || distTo(STREAM_LINE, x, z) < 2.4 + margin) return false;
-  const inBox = (x0: number, x1: number, z0: number, z1: number): boolean => x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin;
-  if (onCottage(x, z, margin + 1) || distTo(LANE, x, z) < 1.2 + margin) return false;
-  if (inBox(DINER.x0, DINER.x1, DINER.z0, DINER.terraceZ1) || inBox(PIZZA.x0, PIZZA.x1, PIZZA.z0, PIZZA.z1) || inBox(FARM.x0, FARM.x1, FARM.z0, FARM.z1)) return false;
-  if (Math.hypot(x - SQUARE.fountain.x, z - SQUARE.fountain.z) < 4.6 + margin) return false;
-  if (inLake(x, z, margin + 1) || nearFalls(x, z, margin)) return false;
-  return Math.hypot(x - STATION.x, z - STATION.z) > 8 + margin;
 };
 
 const church = (): THREE.Group => {
@@ -52,24 +41,13 @@ const church = (): THREE.Group => {
   return g;
 };
 
-/** Chalets and a church on the foothills. */
+/** Chalets and a church on the foothills, where `chaletSpots` put them. */
 const village = (root: THREE.Group): void => {
-  const placed: { x: number; z: number }[] = [];
-  for (let n = 0; n < 4000 && placed.length < 14; n++) {
-    const a = hash(n, 7) * Math.PI * 2;
-    const r = 44 + hash(n, 8) * 46;
-    const x = -3 + Math.cos(a) * r;
-    const z = 3 + Math.sin(a) * r * 0.85;
-    if (!open(x, z, 4) || placed.some((p) => Math.hypot(p.x - x, p.z - z) < 9)) continue;
-    const h = mountainAt(x, z);
-    const slope = Math.abs(mountainAt(x + 2, z) - h) + Math.abs(mountainAt(x, z + 2) - h);
-    if (h > 9 || slope > 1.4) continue;
-    const c = placed.length === 5 ? church() : chalet(1.15 + hash(n, 9) * 0.3);
-    c.position.set(x, h - 0.1, z);
-    // Facing the valley's middle.
-    c.rotation.y = Math.atan2(-3 - x, 3 - z);
+  for (const p of chaletSpots()) {
+    const c = p.church ? church() : chalet(p.s);
+    c.position.set(p.x, p.h - 0.1, p.z);
+    c.rotation.y = p.rot;
     root.add(c);
-    placed.push({ x, z });
   }
 };
 
@@ -103,8 +81,6 @@ const wildflowers = (root: THREE.Group): void => {
   }
 };
 
-/** The lake's wavy outline (radius factor at angle `a`), shared by its shore, shallows and depths. */
-const shore = (a: number): number => 1 + 0.12 * Math.sin(3 * a + 1) + 0.07 * Math.sin(5 * a + 2.4) + 0.04 * Math.sin(9 * a);
 
 /** A flat piece of the lake: its outline grown by `grow`, at height `y`. */
 const lakeShape = (grow: number, y: number, color: number): THREE.Mesh => {

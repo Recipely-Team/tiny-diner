@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { toon } from '@presentation/world/materials';
 import { CROWN, CROWN_FAR, PINE, TRUNK, leafMaterial } from '@presentation/world/trees';
 import { FOREST, type TreeSpot } from '@presentation/world/valley';
+import { nearChalet } from '@presentation/world/chalet-spots';
 
 /**
  * The forest (2026-11-27, owner: "trees should look like the ones in the panorama"): every tree is
@@ -65,6 +66,7 @@ export const buildForest = (): THREE.Group => {
   const g = new THREE.Group();
   g.userData['dynamic'] = true;
   // Every tree is painted like the panorama's (the pack's trees looked out of place beside it).
-  puffTrees(g, FOREST);
+  // Never through a foothill chalet's roof.
+  puffTrees(g, FOREST.filter((t) => !nearChalet(t.x, t.z, 4.5)));
   return g;
 };

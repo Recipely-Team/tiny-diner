@@ -17,6 +17,8 @@ export const OBSTACLES: readonly Shape[] = (() => {
   const shapes: Shape[] = [
     rect(DINER.x0, DINER.x1, DINER.z0, DINER.z1),
     circle(DINER.pole.x, DINER.pole.z, 0.25),
+    // The burger bar's rounded corner bay stands out past its walls (burger-building.ts BAY).
+    circle(DINER.x0 + 1.2, DINER.z1 - 0.75, 1.75),
     ...COTTAGES.map((c) => {
       const b = cottageBox(c);
       return rect(b.x0, b.x1, b.z0, b.z1);

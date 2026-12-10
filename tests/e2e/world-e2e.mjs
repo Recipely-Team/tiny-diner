@@ -24,7 +24,9 @@ await p.waitForTimeout(800);
 // The follow camera may not face the pizza place yet: the Places menu walks there.
 await p.click('[data-places]');
 await p.click('[data-place="pizza"]');
-await p.waitForSelector('.card h2', { timeout: 30000 });
+// Software GL runs ~3.5 fps and the game caps each frame's step, so this 19 m walk takes ~30 s
+// here (under 8 s on a phone); 60 s as in pizza-e2e's bake wait.
+await p.waitForSelector('.card h2', { timeout: 60000 });
 check('the pizza place, not owned yet, offers itself for coins', (await p.$$('[data-buy]')).length === 1 && (await p.$$('[data-go]')).length === 0);
 await p.click('[data-back]');
 await p.waitForTimeout(600);
@@ -42,7 +44,8 @@ check('a drag opens nothing', (await p.$$('.card-wrap:not(.corner)')).length ===
 // The Places menu reaches the burger place whichever way the view now faces.
 await p.click('[data-places]');
 await p.click('[data-place="diner"]');
-await p.waitForSelector('[data-go]', { timeout: 30000 });
+// The same 19 m walk back (see the pizza walk above).
+await p.waitForSelector('[data-go]', { timeout: 60000 });
 check('walking to the burger place goes inside it (its day menu, no town bar)', (await p.$$('.inside-card')).length === 1 && (await p.$$('.world-bar')).length === 0);
 await p.click('[data-go]');
 await p.waitForTimeout(600);

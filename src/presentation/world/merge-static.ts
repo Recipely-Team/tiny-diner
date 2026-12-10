@@ -13,9 +13,26 @@ import { toonVertex } from '@presentation/world/materials';
  * - **One draw for every plain colour** (2026-11-27, the bigger town had ~230 draws): plain toon
  *   parts write their colour into a per-vertex colour and share one vertex-coloured toon material,
  *   so a whole district is one mesh plus its outlines. Textured and glowing parts keep their own.
+ * - **One draw per texture** (2026-12-10, owner: "no performance issues, this must work on
+ *   phones"): a textured part's tint goes into the vertex colour too, so a texture used in five
+ *   tints (the cottages' walls, the roofs) is one draw, not five.
  * - Geometry is baked in `root`'s space; the originals are removed (or emptied when an unmerged
  *   child must stay, so the child keeps rendering).
  */
+const tintedCache = new Map<string, THREE.Material>();
+/** A white, vertex-coloured copy of a textured toon material: one per texture, every tint in one draw. */
+const tintedByVertex = (m: THREE.Material): THREE.Material => {
+  if (!(m instanceof THREE.MeshToonMaterial) || m.map === null) return m;
+  const key = `${m.map.uuid}:${m.side}`;
+  const hit = tintedCache.get(key);
+  if (hit !== undefined) return hit;
+  const c = m.clone();
+  c.color.set(0xffffff);
+  c.vertexColors = true;
+  tintedCache.set(key, c);
+  return c;
+};
+
 export const mergeStatic = (root: THREE.Object3D): { before: number; after: number } => {
   root.updateMatrixWorld(true);
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -28,7 +45,11 @@ export const mergeStatic = (root: THREE.Object3D): { before: number; after: numb
     return false;
   };
   const keyOf = (m: THREE.Material): string | null => {
-    if (m instanceof THREE.MeshToonMaterial) return m.map === null && m.emissive.getHex() === 0 && !m.vertexColors ? 'toon:vc' : `toon:${m.uuid}`;
+    if (m instanceof THREE.MeshToonMaterial) {
+      if (m.emissive.getHex() !== 0 || m.vertexColors) return `toon:${m.uuid}`;
+      // Every tint of one texture shares a draw: the tint goes into the vertex colour (2026-12-10).
+      return m.map === null ? 'toon:vc' : `toonmap:${m.map.uuid}:${m.side}`;
+    }
     // A painted picture (a window's view) keeps its own material; plain colours share one per colour.
     if (m instanceof THREE.MeshBasicMaterial) return m.map !== null ? `basic:${m.uuid}` : `basic:${m.color.getHex()}:${m.side}`;
     return null;
@@ -44,13 +65,15 @@ export const mergeStatic = (root: THREE.Object3D): { before: number; after: numb
     const m = o.material;
     if (Array.isArray(m) || !m.visible || m.transparent || isDynamic(o)) return;
     const key = keyOf(m);
-    // Non-indexed shapes merge only when they are our own extruded roofs and gables: imported model
-    // parts without an index merged into giant stray triangles (owner's screenshot, 2026-11-28).
-    if (key === null || (o.geometry.index === null && !(o.geometry instanceof THREE.ExtrudeGeometry))) return;
+    // Non-indexed shapes merge only when they are our own extruded roofs and gables or three's own
+    // solids (rocks are dodecahedra: ~340 of them stayed separate, ~300 draws — 2026-12-10); imported
+    // model parts without an index merged into giant stray triangles (owner's screenshot, 2026-11-28).
+    const ownShape = o.geometry instanceof THREE.ExtrudeGeometry || o.geometry instanceof THREE.PolyhedronGeometry;
+    if (key === null || (o.geometry.index === null && !ownShape)) return;
     const full = `${key}:${o.castShadow}:${o.receiveShadow}`;
     let g = groups.get(full);
     if (g === undefined) {
-      g = { material: key === 'toon:vc' ? toonVertex : m, cast: o.castShadow, receive: o.receiveShadow, geos: [] };
+      g = { material: key === 'toon:vc' ? toonVertex : key.startsWith('toonmap:') ? tintedByVertex(m) : m, cast: o.castShadow, receive: o.receiveShadow, geos: [] };
       groups.set(full, g);
     }
     const geo = new THREE.BufferGeometry();
@@ -71,7 +94,7 @@ export const mergeStatic = (root: THREE.Object3D): { before: number; after: numb
       for (let i = 0; i < n; i++) seq[i] = i;
       geo.setIndex(new THREE.BufferAttribute(seq, 1));
     }
-    if (key === 'toon:vc' && m instanceof THREE.MeshToonMaterial) {
+    if ((key === 'toon:vc' || key.startsWith('toonmap:')) && m instanceof THREE.MeshToonMaterial) {
       const n = geo.getAttribute('position').count;
       const c = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) c.set([m.color.r, m.color.g, m.color.b], i * 3);
