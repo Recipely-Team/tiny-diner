@@ -7,11 +7,12 @@ const onStreet = (x: number, z: number): boolean => Math.abs(z - roadZ(x)) < 1.2
 import { ribbon } from '@presentation/world/landscape';
 import { fluffyTree } from '@presentation/world/trees';
 import { painted } from '@presentation/world/textures';
-import { benchModel, flowers, fountain, lamp, signpost, silo } from '@presentation/world/props';
+import { benchModel, flowers, fountain, lamp, signpost } from '@presentation/world/props';
+import { barn, hayRack, poleFence } from '@presentation/world/farm-parts';
 
 /**
  * The town around the burger place (2026-11-27 redesign, after the ChatGPT concept map): the farm
- * (field, fence, gate, barn, silo, hay, scarecrow), the round market square (cobbles, fountain,
+ * (field, roundpole fence, gate, barn, hay rack, hay, scarecrow — `farm-parts.ts`), the round market square (cobbles, fountain,
  * benches), dirt paths off the main street, lamps and signposts along it, flowers and trees.
  * The ground, the road and everything outside the town are `landscape.ts`.
  *
@@ -54,52 +55,6 @@ const flat = (root: THREE.Group, x0: number, x1: number, z0: number, z1: number,
   root.add(m);
 };
 
-/** A white picket fence from a to b (posts every ~0.6, two rails). */
-const fence = (parent: THREE.Group, a: THREE.Vector3, b: THREE.Vector3): void => {
-  const root = new THREE.Group();
-  root.userData['prop'] = 'fence';
-  parent.add(root);
-  const len = a.distanceTo(b);
-  const n = Math.max(1, Math.round(len / 0.6));
-  const ang = Math.atan2(b.x - a.x, b.z - a.z);
-  for (let i = 0; i <= n; i++) {
-    const p = a.clone().lerp(b, i / n);
-    const post = box(0.1, 0.62, 0.1, C.fence, 0.012);
-    post.position.set(p.x, 0.31, p.z);
-    root.add(post);
-  }
-  for (const y of [0.22, 0.46]) {
-    const rail = box(0.05, 0.07, len, C.fence, 0.01);
-    rail.position.set((a.x + b.x) / 2, y, (a.z + b.z) / 2);
-    rail.rotation.y = ang;
-    root.add(rail);
-  }
-};
-
-/** A red barn with a white-trimmed door and a dark gabled roof: the farm's landmark. */
-const barn = (): THREE.Group => {
-  const g = new THREE.Group();
-  const body = box(2.2, 1.8, 2.6, C.barn, 0.03);
-  body.position.y = 0.9;
-  g.add(body);
-  const roofShape = new THREE.Shape([new THREE.Vector2(-1.3, 0), new THREE.Vector2(1.3, 0), new THREE.Vector2(0, 1.1)]);
-  const roof = mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 2.8, bevelEnabled: false }), C.roof, { outline: 0.03 });
-  roof.position.set(0, 1.8, -1.4);
-  g.add(roof);
-  const door = box(0.06, 1.2, 1.1, C.barnTrim, 0.015);
-  door.position.set(1.12, 0.6, 0);
-  const cross = box(0.04, 1.3, 0.08, C.barn, false);
-  cross.position.set(1.16, 0.6, 0);
-  cross.rotation.x = 0.75;
-  const cross2 = cross.clone();
-  cross2.rotation.x = -0.75;
-  g.add(door, cross, cross2);
-  const hay = box(0.06, 0.4, 0.4, C.barnTrim, 0.012);
-  hay.position.set(1.12, 1.55, 0);
-  g.add(hay);
-  return g;
-};
-
 const scarecrow = (): THREE.Group => {
   const g = new THREE.Group();
   const pole = box(0.08, 1.5, 0.08, C.trunk, 0.012);
@@ -133,11 +88,16 @@ export const buildTown = (): THREE.Group => {
   root.add(ribbon([[FOOTBRIDGE.x, roadZ(FOOTBRIDGE.x)], [FOOTBRIDGE.x - 0.3, 1.5], [FOOTBRIDGE.x + 0.2, -3.0], [FOOTBRIDGE.x, FOOTBRIDGE.z + 2.2]], 1.1, -0.105, C.dirt, 30, onStreet));
   root.add(ribbon([[SQUARE.fountain.x, roadZ(SQUARE.fountain.x)], [SQUARE.fountain.x - 0.2, SQUARE.z0 + 0.3]], 1.6, -0.104, C.plazaLine, 12, onStreet));
   const gateGap = 0.55;
-  fence(root, new THREE.Vector3(FARM.x0 + 0.1, 0, FARM.z0), new THREE.Vector3(FARM.gateX - gateGap, 0, FARM.z0));
-  fence(root, new THREE.Vector3(FARM.gateX + gateGap, 0, FARM.z0), new THREE.Vector3(FARM.x1, 0, FARM.z0));
-  fence(root, new THREE.Vector3(FARM.x1, 0, FARM.z0), new THREE.Vector3(FARM.x1, 0, FARM.z1));
-  fence(root, new THREE.Vector3(FARM.x1, 0, FARM.z1), new THREE.Vector3(FARM.x0 + 0.1, 0, FARM.z1));
-  fence(root, new THREE.Vector3(FARM.x0 + 0.1, 0, FARM.z1), new THREE.Vector3(FARM.x0 + 0.1, 0, FARM.z0));
+  const fence = (a: THREE.Vector3, b: THREE.Vector3): void => {
+    root.add(tag(poleFence(a, b), 'fence'));
+  };
+  // The street side sits a hand inside the field: the roundpole fence is deeper than a picket.
+  const front = FARM.z0 + 0.12;
+  fence(new THREE.Vector3(FARM.x0 + 0.1, 0, front), new THREE.Vector3(FARM.gateX - gateGap, 0, front));
+  fence(new THREE.Vector3(FARM.gateX + gateGap, 0, front), new THREE.Vector3(FARM.x1, 0, front));
+  fence(new THREE.Vector3(FARM.x1, 0, front), new THREE.Vector3(FARM.x1, 0, FARM.z1));
+  fence(new THREE.Vector3(FARM.x1, 0, FARM.z1), new THREE.Vector3(FARM.x0 + 0.1, 0, FARM.z1));
+  fence(new THREE.Vector3(FARM.x0 + 0.1, 0, FARM.z1), new THREE.Vector3(FARM.x0 + 0.1, 0, front));
   for (const s of [-1, 1]) {
     const gp = box(0.16, 0.95, 0.16, C.trunk, 0.015);
     gp.position.set(FARM.gateX + s * gateGap, 0.47, FARM.z0);
@@ -145,9 +105,9 @@ export const buildTown = (): THREE.Group => {
   }
   const bn = barn();
   bn.position.copy(FARM.barn);
-  const si = silo();
-  si.position.set(FARM.barn.x - 0.2, 0, FARM.barn.z - 2.3);
-  root.add(tag(si, 'silo'));
+  const rack = hayRack();
+  rack.position.set(FARM.barn.x - 0.2, 0, FARM.barn.z - 2.3);
+  root.add(tag(rack, 'hay rack'));
   for (const [dx, dz, ry] of [[1.75, 0.9, 0.2], [1.75, 1.85, -0.3]] as const) {
     const hay = mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.55, 20), C.straw, { outline: 0.02 });
     hay.rotation.set(Math.PI / 2, ry, 0);

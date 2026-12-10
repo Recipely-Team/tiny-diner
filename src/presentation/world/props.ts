@@ -37,22 +37,6 @@ export const fountain = (): THREE.Group => {
   return g;
 };
 
-/** A round grain silo with a domed cap, beside the barn. */
-export const silo = (): THREE.Group => {
-  const g = new THREE.Group();
-  const body = mesh(new THREE.CylinderGeometry(0.7, 0.7, 2.6, 24), C.stone, { outline: 0.03 });
-  body.position.y = 1.3;
-  const cap = mesh(new THREE.SphereGeometry(0.74, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), C.barn, { outline: 0.03 });
-  cap.position.y = 2.6;
-  g.add(body, cap);
-  for (const y of [0.8, 1.7]) {
-    const band = mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.08, 24), C.roof, { outline: false });
-    band.position.y = y;
-    g.add(band);
-  }
-  return g;
-};
-
 /** A park bench: slatted seat and back on dark iron legs. */
 export const benchModel = (): THREE.Group => {
   const g = new THREE.Group();
