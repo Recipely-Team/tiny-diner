@@ -9,6 +9,7 @@ import { fluffyTree } from '@presentation/world/trees';
 import { painted } from '@presentation/world/textures';
 import { benchModel, flowers, fountain, lamp, signpost } from '@presentation/world/props';
 import { barn, hayRack, poleFence } from '@presentation/world/farm-parts';
+import { buildShops } from '@presentation/world/market-shops';
 
 /**
  * The town around the burger place (2026-11-27 redesign, after the ChatGPT concept map): the farm
@@ -145,7 +146,8 @@ export const buildTown = (): THREE.Group => {
     sp.position.set(x, 0, roadZ(x) - 1.15);
     root.add(tag(sp, 'signpost'));
   }
-  for (const [x, z] of [[-1.1, 7.6], [5.3, 7.7], [-0.4, 12.9], [6.0, 13.4], [-6.5, 3.9], [-9.0, 2.9], [8.5, 2.7]] as const) root.add(tag(flowers(x, z), 'flowers'));
+  for (const [x, z] of [[-1.1, 7.6], [5.3, 7.7], [-0.4, 12.9], [-6.5, 3.9], [-9.0, 2.9], [8.5, 2.7]] as const) root.add(tag(flowers(x, z), 'flowers'));
+  root.add(tag(buildShops(), 'shops'));
   const f = fountain();
   f.position.copy(SQUARE.fountain);
   root.add(tag(f, 'fountain'));

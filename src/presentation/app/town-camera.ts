@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DINER, FARM, PIZZA } from '@presentation/world/town-layout';
+import { DINER, FARM, PIZZA, SHOPS } from '@presentation/world/town-layout';
 
 /**
  * The town's camera (2026-11-27, owner picked "Option B — follow the chef"; 2026-11-28: "make the
@@ -39,6 +39,7 @@ const BUILDINGS = [
   // The whole inn with its bread oven at the back and the porch at the door (the camera once stood inside its walls).
   { x0: PIZZA.x0 - 0.7, x1: PIZZA.x1 + 0.7, z0: PIZZA.z0 - 2.0, z1: PIZZA.z1 + 1.6, h: 7.0 },
   { x0: FARM.barn.x - 1.5, x1: FARM.barn.x + 1.5, z0: FARM.barn.z - 1.7, z1: FARM.barn.z + 1.7, h: 4.6 },
+  { x0: SHOPS.x0 - 0.8, x1: SHOPS.x1 + 0.3, z0: SHOPS.z0 - 0.2, z1: SHOPS.z1 + 0.2, h: 4.8 },
 ] as const;
 export const inside = (x: number, y: number, z: number): boolean => BUILDINGS.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.h);
 

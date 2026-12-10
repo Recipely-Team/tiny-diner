@@ -143,6 +143,9 @@ export const SQUARE = {
   mailbox: new THREE.Vector3(-0.3, 0, 9.6),
 } as const;
 
+/** The three old-town shop houses behind the market stall, their fronts toward the square (`market-shops.ts`). */
+export const SHOPS = { x0: 6.7, x1: 8.5, z0: 8.4, z1: 13.4 } as const;
+
 /**
  * The pizza place (owner 2026-12-10: "why is the pizza place in the burger place"; "places are too
  * close, add yards between them"): a restaurant as big as the burger place, west of it past a
@@ -182,8 +185,8 @@ export const BENCHES = [0.3, 0.7].map((k) => {
 
 /** Trees inside the town (x, z, size): edges and corners, never on a path, a bed or the square. */
 export const TREES: readonly (readonly [number, number, number])[] = [
-  [-9.4, -3.0, 0.9], [-7.2, -3.5, 0.8], [-9.7, 0.5, 0.8], [-6.9, 0.2, 0.75], [-26.6, -2.6, 1.0], [-26.8, 3.4, 0.9], [10.4, -3.0, 1.0], [7.8, 9.6, 1.1], [7.4, 14.4, 0.9],
-  [6.9, 12.1, 0.8], [-1.3, 15.4, 1.0], [0.9, 15.0, 0.85], [4.1, 14.8, 1.1],
+  [-9.4, -3.0, 0.9], [-7.2, -3.5, 0.8], [-9.7, 0.5, 0.8], [-6.9, 0.2, 0.75], [-26.6, -2.6, 1.0], [-26.8, 3.4, 0.9], [10.4, -3.0, 1.0], [10.3, 9.4, 1.1], [7.0, 15.4, 0.85],
+  [10.1, 12.6, 0.8], [-1.3, 15.4, 1.0], [0.9, 15.0, 0.85], [4.1, 14.8, 1.1],
 ];
 
 /** The whole town the yard camera may show: from the river and the mountains' feet to the farm's back fence. */
@@ -218,13 +221,16 @@ export const OBSTACLES: readonly Shape[] = (() => {
     rect(PIZZA.body.x0, PIZZA.body.x1, PIZZA.body.z0, PIZZA.body.z1),
     circle(PIZZA.board.x, PIZZA.board.z, 0.3),
     // The farm's fence, with the gate open.
-    rect(f.x0, f.gateX - GATE_GAP, f.z0 - t, f.z0 + t),
-    rect(f.gateX + GATE_GAP, f.x1, f.z0 - t, f.z0 + t),
+    // The street side stands a hand inside the field (town.ts).
+    rect(f.x0, f.gateX - GATE_GAP, f.z0 + 0.12 - t, f.z0 + 0.12 + t),
+    rect(f.gateX + GATE_GAP, f.x1, f.z0 + 0.12 - t, f.z0 + 0.12 + t),
     rect(f.x1 - t, f.x1 + t, f.z0, f.z1),
     rect(f.x0, f.x1, f.z1 - t, f.z1 + t),
     rect(f.x0 - t, f.x0 + t, f.z0, f.z1),
     rect(f.barn.x - 1.25, f.barn.x + 1.25, f.barn.z - 1.45, f.barn.z + 1.45),
     circle(f.scarecrow.x, f.scarecrow.z, 0.35),
+    rect(f.barn.x - 1.4, f.barn.x + 1.0, f.barn.z - 2.45, f.barn.z - 2.15),
+    rect(SHOPS.x0, SHOPS.x1, SHOPS.z0, SHOPS.z1),
     ...Array.from({ length: 9 }, (_, i) => {
       const b = bedAt(i);
       return rect(b.x - BED.hw, b.x + BED.hw, b.z - BED.hd, b.z + BED.hd);
