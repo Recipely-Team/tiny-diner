@@ -48,7 +48,9 @@ describe('town props never sit inside each other', () => {
   for (const id of ['pots', 'lamps', 'bench']) {
     const d = DECOR.find((x) => x.id === id)?.build();
     if (d === undefined) continue;
-    d.userData['prop'] = `decor ${id}`;
+    // A decor set of several pieces (two pots) is checked piece by piece, not as one wide box.
+    if (id === 'pots') for (const c of d.children) c.userData['prop'] = `decor ${id}`;
+    else d.userData['prop'] = `decor ${id}`;
     world.add(d);
   }
   const all = props(world);

@@ -1,5 +1,6 @@
 import { NavGrid, circle } from '@domain/town/nav';
-import { CAVE, DINER, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, OBSTACLES, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STATION_PATH, stationLocal, stationWorld } from '@presentation/world/town-layout';
+import { CAVE, DINER, ORCHARD, SHOPS, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STATION_PATH, stationLocal, stationWorld } from '@presentation/world/town-layout';
+import { OBSTACLES } from '@presentation/world/town-obstacles';
 
 /**
  * The valley the chef may roam (owner 2026-11-27: "the chef should walk much bigger spaces; the
@@ -18,9 +19,10 @@ export const RIVER_LINE: readonly (readonly [number, number])[] = [
   [190, -45], [110, -26], [75, -17], [44, -11.5], [24, -8.2], [10, -7.4], [0, -7.6], [-10, -7.2], [-18, -7.9], [-25, -7.8], [-30.5, -3], [-33, 6], [-34.5, 16], [-37, 32], [-41, 60], [-48, 110], [-62, 190],
 ];
 
-// Wide enough west for the pizza place and its yard (2026-12-10); the east edge stays where it was.
-const CENTER = { x: -6, z: 3 } as const;
-const RADIUS = { x: 28, z: 20 } as const;
+// Wide enough west for the pizza place and its yard, and south for the re-spaced farm, square and
+// windmill (2026-12-10, map.jpg).
+const CENTER = { x: -6, z: 5 } as const;
+const RADIUS = { x: 29, z: 26 } as const;
 
 /** How far out (x, z) is: under 1 inside the valley's walkable area, 1 on its wavy edge. */
 export const edgeOf = (x: number, z: number): number => {
@@ -93,6 +95,7 @@ const clearOfTown = (x: number, z: number): boolean => {
   const inBox = (x0: number, x1: number, z0: number, z1: number, m: number): boolean => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
   if (inBox(FARM.x0, FARM.x1, FARM.z0, FARM.z1, 1.2) || inBox(DINER.x0, DINER.x1, DINER.z0, DINER.terraceZ1, 1.5) || inBox(PIZZA.x0, PIZZA.x1, PIZZA.z0, PIZZA.z1, 1.2)) return false;
   if (Math.hypot(x - SQUARE.fountain.x, z - SQUARE.fountain.z) < 4.5) return false;
+  if (inBox(ORCHARD.x0, ORCHARD.x1, ORCHARD.z0, ORCHARD.z1, 1.0) || inBox(SHOPS.x0, SHOPS.x1, SHOPS.z0, SHOPS.z1, 1.5)) return false;
   if (Math.hypot(x - MILL.x, z - MILL.z) < MILL.r + 3 || Math.hypot(x - CAVE.x, z - CAVE.z) < CAVE.r + 2.5) return false;
   if (inLake(x, z, 1.5) || nearFalls(x, z, 1)) return false;
   if (Math.hypot(x - STATION.x, z - STATION.z) < 9.5 || distTo(STATION_PATH, x, z) < 2.2) return false;
@@ -116,7 +119,7 @@ export const FOREST: readonly TreeSpot[] = (() => {
   const out: TreeSpot[] = [];
   for (let n = 0; n < 6000 && out.length < 230; n++) {
     const x = -70 + rnd() * 140;
-    const z = -30 + rnd() * 80;
+    const z = -30 + rnd() * 90;
     const e = edgeOf(x, z);
     if (!clearOfTown(x, z)) continue;
     const rim = e > 0.97 && e < 1.25;
@@ -152,7 +155,7 @@ const STATION_SHAPES = (() => {
  * obstacles and every tree on the walkable side, each padded by the chef's radius.
  */
 export const NAV = new NavGrid(
-  { x0: -38, x1: 25, z0: -20, z1: 28 },
+  { x0: -38, x1: 26, z0: -22, z1: 36 },
   0.25,
   [...OBSTACLES, circle(MILL.x, MILL.z, MILL.r), circle(CAVE.x, CAVE.z, CAVE.r), ...STATION_SHAPES, ...FOREST.filter((t) => t.near).map((t) => circle(t.x, t.z, 0.45 * t.s))],
   0.28,

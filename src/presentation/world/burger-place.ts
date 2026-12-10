@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cafeSet, hydrangeaBox } from '@presentation/world/burger-terrace';
 import { mesh, toon } from '@presentation/world/materials';
 import { pottedPlant } from '@presentation/world/plants';
 import { DINER } from '@presentation/world/town-layout';
@@ -92,27 +93,6 @@ const nameBoard = (w: number, h: number): { mesh: THREE.Mesh; draw: () => void }
   return { mesh: m, draw };
 };
 
-/** A hedge in a white planter box, `w` long, flowers dotted on top. */
-const hedge = (w: number): THREE.Group => {
-  const g = new THREE.Group();
-  const planter = box(w, 0.32, 0.36, C.planter, 0.018);
-  planter.position.y = 0.16;
-  g.add(planter);
-  const n = Math.max(2, Math.round(w / 0.42));
-  for (let i = 0; i < n; i++) {
-    const b = mesh(new THREE.SphereGeometry(0.26, 12, 9), C.hedge, { outline: 0.015 });
-    b.scale.set(1, 0.8, 0.85);
-    b.position.set(-w / 2 + (i + 0.5) * (w / n), 0.48, 0);
-    g.add(b);
-    if (i % 2 === 0) {
-      const f = mesh(new THREE.SphereGeometry(0.05, 10, 8), i % 4 === 0 ? 0xffd86e : 0xff8fab, { outline: false, shadow: false });
-      f.position.set(b.position.x + 0.05, 0.7, 0.08);
-      g.add(f);
-    }
-  }
-  return g;
-};
-
 export interface BurgerPlace {
   readonly outside: THREE.Group;
   readonly terrace: THREE.Group;
@@ -189,7 +169,7 @@ export const buildBurgerPlace = (): BurgerPlace => {
       terrace.add(tl);
     }
   }
-  const hd = hedge(DINER.doorX - 1.85 - (x0 + 1.0));
+  const hd = hydrangeaBox(DINER.doorX - 1.85 - (x0 + 1.0));
   hd.position.set((x0 + 1.0 + DINER.doorX - 1.85) / 2, 0, tz1 - 0.18);
   hd.userData['prop'] = 'planter';
   extras.add(hd);
@@ -208,6 +188,13 @@ export const buildBurgerPlace = (): BurgerPlace => {
   menu.rotation.y = 0.3;
   menu.userData['prop'] = 'menu board';
   extras.add(menu);
+  // Café sets in front of the windows (the concept's red-chair terrace).
+  for (const at of DINER.cafe) {
+    const set = cafeSet();
+    set.position.copy(at);
+    set.userData['prop'] = 'cafe table';
+    extras.add(set);
+  }
   for (const s of [-1, 1]) {
     const pl = pottedPlant(0.52, C.planter, 6);
     pl.position.set(DINER.doorX + s * 1.35, 0, z1 + 0.9);

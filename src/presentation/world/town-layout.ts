@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { circle, rect, type Shape } from '@domain/town/nav';
 
 /**
  * The town's map (2026-11-27 redesign, owner: "burger place should be separated from market,
@@ -16,6 +15,23 @@ import { circle, rect, type Shape } from '@domain/town/nav';
  * - The burger place's room keeps its own coordinates (x −5.2…4.45, z −4.2…3.95); its front
  *   terrace runs to the street.
  */
+/**
+ * Where each district stands (owner 2026-12-10: "buildings are too close … look what ChatGPT
+ * generated as a map", `docs/concepts/map.jpg`): the restaurants along the north side of the main
+ * street; across it, set back with room between them, the farm (south-west, under the pizza place),
+ * the orchard (middle), the market square with its shops (south-east, under the burger place); the
+ * station further south on the railway, the windmill in the south-east meadow. Each district is
+ * drawn in its own frame and placed by one offset here, so moving a district is one line.
+ */
+export const DISTRICT = {
+  farm: { x: -12, z: 5 },
+  market: { x: 4, z: 5 },
+  station: { x: 0, z: 6 },
+} as const;
+const F = DISTRICT.farm;
+const M = DISTRICT.market;
+const ST = DISTRICT.station;
+
 /** The main street: where it runs through town (its centre line wobbles, `roadZ`) and its width. */
 export const ROAD = { z: 6.35, width: 1.6, x0: -15.6, x1: 8.4 } as const;
 
@@ -26,7 +42,7 @@ export const ROAD_LINE: readonly (readonly [number, number])[] = [
 
 /** The railway round the south of the valley, out through mountain passes at both ends (`railway.ts`). */
 export const RAIL_LINE: readonly (readonly [number, number])[] = [
-  [-200, 72], [-120, 52], [-62, 37], [-30, 30], [-5, 28.5], [20, 26.5], [42, 20], [70, 8], [120, -8], [200, -22],
+  [-200, 74], [-120, 56], [-62, 41], [-30, 36], [-5, 34.5], [20, 32.5], [42, 25], [70, 11], [120, -6], [200, -22],
 ];
 
 /**
@@ -34,7 +50,7 @@ export const RAIL_LINE: readonly (readonly [number, number])[] = [
  * (`yaw`), `len` along the rails and `depth` across, deck `top` high with a `ramp` at the west
  * (town) end; the house sits behind it (platform frame). The rails run `rail` in front of the middle.
  */
-export const STATION = { x: 4, z: 25.75, yaw: 0.08, len: 11, depth: 2.3, top: 0.3, ramp: 1.2, rail: 2.05, bridgeX: 4.45, house: { x: 1.5, z: -2.3, w: 4.0, d: 2.3 } } as const;
+export const STATION = { x: 4 + ST.x, z: 25.75 + ST.z, yaw: 0.08, len: 11, depth: 2.3, top: 0.3, ramp: 1.2, rail: 2.05, bridgeX: 4.45, house: { x: 1.5, z: -2.3, w: 4.0, d: 2.3 } } as const;
 
 /** (x, z) in the platform's own frame (x along the rails, +z toward them). */
 export const stationLocal = (x: number, z: number): { x: number; z: number } => {
@@ -53,7 +69,7 @@ export const stationWorld = (lx: number, lz: number): { x: number; z: number } =
 };
 
 /** The path from the fountain square down to the platform's ramp. */
-export const STATION_PATH: readonly (readonly [number, number])[] = [[3.0, 14.6], [1.6, 18.8], [-0.9, 22.6], [-2.2, 25.6], [-0.9, 26.1]];
+export const STATION_PATH: readonly (readonly [number, number])[] = [[1.9 + M.x, 13.0 + M.z], [4.6, 22.6], [1.8, 26.8], [-2.2, 25.6 + ST.z], [-0.9, 26.1 + ST.z]];
 
 /**
  * The waterfall's cliff band far off in the northern foothills (`waterfall.ts`): an arc round the
@@ -104,7 +120,7 @@ export const inStream = (x: number, z: number, margin = 0): boolean => {
 };
 
 /** The windmill on the south meadow, its sails turned toward the town (`landmarks.ts`). */
-export const MILL = { x: 9, z: 17, faces: -2.46, r: 1.75 } as const;
+export const MILL = { x: 14.5, z: 22.5, faces: -2.2, r: 1.75 } as const;
 /** The cave where the path past the footbridge ends, its mouth toward the town. */
 export const CAVE = { x: 11.5, z: -21.5, faces: -0.4, r: 4.2 } as const;
 
@@ -134,40 +150,45 @@ export const DINER = {
   doorX: 5.6,
   /** The burger on a pole at the terrace's street corner. */
   pole: new THREE.Vector3(-5.8, 0, 4.9),
+  /** Café tables on the terrace, under the first two front windows (concept burger.jpg). */
+  cafe: [new THREE.Vector3(-1.5, 0, 4.58), new THREE.Vector3(0.82, 0, 4.58)],
 } as const;
 
 /** The farm, across the street on the left: a fenced field with the beds in a grid and a barn. */
 export const FARM = {
-  x0: -15.0,
-  x1: -2.8,
-  z0: 7.75,
-  z1: 15.3,
+  x0: -15.0 + F.x,
+  x1: -2.8 + F.x,
+  z0: 7.75 + F.z,
+  z1: 15.3 + F.z,
   /** The gate on the field's street side. */
-  gateX: -3.45,
+  gateX: -3.45 + F.x,
   /** Bed 0's centre, then columns / rows apart (rows of three; up to nine beds). */
-  bedX0: -9.6,
-  bedZ0: 9.35,
+  bedX0: -9.6 + F.x,
+  bedZ0: 9.35 + F.z,
   pitchX: 2.3,
   pitchZ: 2.25,
   cols: 3,
-  barn: new THREE.Vector3(-13.2, 0, 13.0),
-  scarecrow: new THREE.Vector3(-13.2, 0, 9.4),
+  barn: new THREE.Vector3(-13.2 + F.x, 0, 13.0 + F.z),
+  scarecrow: new THREE.Vector3(-13.2 + F.x, 0, 9.4 + F.z),
 } as const;
+
+/** The orchard between the farm and the square (map.jpg's middle): fruit trees in rows on a meadow, a path through. */
+export const ORCHARD = { x0: -12.0, x1: -1.6, z0: 9.6, z1: 17.0, rows: 3, cols: 4 } as const;
 
 /** The market square, across the street on the right: a plaza around a fountain. */
 export const SQUARE = {
-  x0: -1.4,
-  x1: 5.4,
-  z0: 7.65,
-  z1: 13.25,
-  fountain: new THREE.Vector3(1.9, 0, 10.45),
+  x0: -1.4 + M.x,
+  x1: 5.4 + M.x,
+  z0: 7.65 + M.z,
+  z1: 13.25 + M.z,
+  fountain: new THREE.Vector3(1.9 + M.x, 0, 10.45 + M.z),
   fountainR: 1.05,
-  stall: new THREE.Vector3(4.6, 0, 10.05),
-  mailbox: new THREE.Vector3(-0.3, 0, 9.6),
+  stall: new THREE.Vector3(4.6 + M.x, 0, 10.05 + M.z),
+  mailbox: new THREE.Vector3(-0.3 + M.x, 0, 9.6 + M.z),
 } as const;
 
 /** The three old-town shop houses behind the market stall, their fronts toward the square (`market-shops.ts`). */
-export const SHOPS = { x0: 6.7, x1: 8.5, z0: 8.4, z1: 13.4 } as const;
+export const SHOPS = { x0: 6.7 + M.x, x1: 8.5 + M.x, z0: 8.4 + M.z, z1: 13.4 + M.z } as const;
 
 /**
  * The pizza place (owner 2026-12-10: "why is the pizza place in the burger place"; "places are too
@@ -208,12 +229,28 @@ export const BENCHES = [0.3, 0.7].map((k) => {
 
 /** Trees inside the town (x, z, size): edges and corners, never on a path, a bed or the square. */
 export const TREES: readonly (readonly [number, number, number])[] = [
-  [-9.4, -3.0, 0.9], [-7.2, -3.5, 0.8], [-9.7, 0.5, 0.8], [-6.9, 0.2, 0.75], [-26.6, -2.6, 1.0], [-26.8, 3.4, 0.9], [10.4, -3.0, 1.0], [10.3, 9.4, 1.1], [7.0, 15.4, 0.85],
-  [10.1, 12.6, 0.8], [-1.3, 15.4, 1.0], [0.9, 15.0, 0.85], [4.1, 14.8, 1.1],
+  [-9.4, -3.0, 0.9], [-7.2, -3.5, 0.8], [-9.7, 0.5, 0.8], [-6.9, 0.2, 0.75], [-26.6, -2.6, 1.0], [-26.8, 3.4, 0.9], [10.4, -3.0, 1.0],
+  // Round the square and its shops, and along the farm's road side (re-spaced 2026-12-10).
+  [14.6, 12.0, 1.1], [15.2, 17.2, 0.9], [11.6, 20.8, 0.85], [1.6, 19.6, 1.0], [0.4, 13.2, 0.85], [-13.5, 10.4, 0.85],
 ];
 
+/** The orchard's fruit trees (x, z), in rows with a grass aisle down the middle. */
+export const ORCHARD_TREES: readonly (readonly [number, number])[] = (() => {
+  const o = ORCHARD;
+  const out: [number, number][] = [];
+  for (let r = 0; r < o.rows; r++) {
+    for (let c = 0; c < o.cols; c++) {
+      // Two columns each side of the middle aisle, a crown's width off the fence.
+      const cx = (o.x0 + o.x1) / 2;
+      const x = [o.x0 + 1.4, cx - 1.7, cx + 1.7, o.x1 - 1.4][c] ?? cx;
+      out.push([x, o.z0 + 1.5 + (r * (o.z1 - o.z0 - 3.0)) / (o.rows - 1)]);
+    }
+  }
+  return out;
+})();
+
 /** The whole town the yard camera may show: from the river and the mountains' feet to the farm's back fence. */
-export const TOWN_BOX = new THREE.Box3(new THREE.Vector3(-28.0, 0, -9.5), new THREE.Vector3(10.5, 3, 15.9));
+export const TOWN_BOX = new THREE.Box3(new THREE.Vector3(-28.0, 0, -9.5), new THREE.Vector3(15.0, 3, 24.0));
 
 /** The footbridge over the river north of the town (the path to it runs up from the main street). */
 export const FOOTBRIDGE = { x: 9.0, z: -7.4 } as const;
@@ -228,41 +265,3 @@ export const bedSpot = (i: number): THREE.Vector3 => {
   return new THREE.Vector3(b.x, 0, b.z - 0.95);
 };
 
-/** Half-size of a bed (its frame) on the ground. */
-const BED = { hw: 0.95, hd: 0.6 } as const;
-const GATE_GAP = 0.55;
-
-/** Everything the chef walks around (ground plane rectangles and circles). */
-export const OBSTACLES: readonly Shape[] = (() => {
-  const f = FARM;
-  const t = 0.08;
-  const shapes: Shape[] = [
-    rect(DINER.x0, DINER.x1, DINER.z0, DINER.z1),
-    circle(DINER.pole.x, DINER.pole.z, 0.25),
-    // Planters along the terrace's street edge, open in front of the door.
-    rect(DINER.x0 + 1.0, DINER.doorX - 1.3, DINER.terraceZ1 - 0.25, DINER.terraceZ1),
-    rect(PIZZA.body.x0, PIZZA.body.x1, PIZZA.body.z0, PIZZA.body.z1),
-    circle(PIZZA.board.x, PIZZA.board.z, 0.3),
-    // The farm's fence, with the gate open.
-    // The street side stands a hand inside the field (town.ts).
-    rect(f.x0, f.gateX - GATE_GAP, f.z0 + 0.12 - t, f.z0 + 0.12 + t),
-    rect(f.gateX + GATE_GAP, f.x1, f.z0 + 0.12 - t, f.z0 + 0.12 + t),
-    rect(f.x1 - t, f.x1 + t, f.z0, f.z1),
-    rect(f.x0, f.x1, f.z1 - t, f.z1 + t),
-    rect(f.x0 - t, f.x0 + t, f.z0, f.z1),
-    rect(f.barn.x - 1.25, f.barn.x + 1.25, f.barn.z - 1.45, f.barn.z + 1.45),
-    circle(f.scarecrow.x, f.scarecrow.z, 0.35),
-    rect(f.barn.x - 1.4, f.barn.x + 1.0, f.barn.z - 2.45, f.barn.z - 2.15),
-    rect(SHOPS.x0, SHOPS.x1, SHOPS.z0, SHOPS.z1),
-    ...Array.from({ length: 9 }, (_, i) => {
-      const b = bedAt(i);
-      return rect(b.x - BED.hw, b.x + BED.hw, b.z - BED.hd, b.z + BED.hd);
-    }),
-    circle(SQUARE.fountain.x, SQUARE.fountain.z, SQUARE.fountainR + 0.1),
-    rect(SQUARE.stall.x - 0.45, SQUARE.stall.x + 0.45, SQUARE.stall.z - 0.85, SQUARE.stall.z + 0.85),
-    circle(SQUARE.mailbox.x, SQUARE.mailbox.z, 0.3),
-    ...BENCHES.map((b) => circle(b.x, b.z, 0.3)),
-    ...TREES.map(([x, z, s]) => circle(x, z, 0.4 * s)),
-  ];
-  return shapes;
-})();

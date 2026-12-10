@@ -58,9 +58,13 @@ export const ribbon = (pts: readonly (readonly [number, number])[], width: numbe
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  // Faces are wound for an upward normal whichever way the curve runs.
+  // Faces are wound for an upward normal whichever way the curve runs. Judged over all vertices: a
+  // path that starts on the street skips its first segment, so vertex 0 has no face and a zero
+  // normal — judged on it alone, every path running south faced down and was culled (2026-12-10).
   const n = g.getAttribute('normal');
-  if (n.getY(0) < 0) g.setIndex(idx.map((_, k) => idx[k - (k % 3) + (2 - (k % 3))] as number));
+  let up = 0;
+  for (let k = 0; k < n.count; k++) up += n.getY(k);
+  if (up < 0) g.setIndex(idx.map((_, k) => idx[k - (k % 3) + (2 - (k % 3))] as number));
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, typeof color === 'number' ? toon(color) : color);
   m.receiveShadow = true;

@@ -10,6 +10,7 @@ import { painted } from '@presentation/world/textures';
 import { benchModel, flowers, fountain, lamp, signpost } from '@presentation/world/props';
 import { barn, hayRack, poleFence } from '@presentation/world/farm-parts';
 import { buildShops } from '@presentation/world/market-shops';
+import { buildOrchard } from '@presentation/world/orchard';
 
 /**
  * The town around the burger place (2026-11-27 redesign, after the ChatGPT concept map): the farm
@@ -146,7 +147,10 @@ export const buildTown = (): THREE.Group => {
     sp.position.set(x, 0, roadZ(x) - 1.15);
     root.add(tag(sp, 'signpost'));
   }
-  for (const [x, z] of [[-1.1, 7.6], [5.3, 7.7], [-0.4, 12.9], [-6.5, 3.9], [-9.0, 2.9], [8.5, 2.7]] as const) root.add(tag(flowers(x, z), 'flowers'));
+  // By the square's corners (they move with it) and the burger place's west side.
+  const sq = (x: number, z: number): readonly [number, number] => [SQUARE.fountain.x + x, SQUARE.fountain.z + z];
+  for (const [x, z] of [sq(-3.0, -2.85), sq(3.4, -2.75), sq(-2.3, 2.45), [-6.5, 3.9], [-9.0, 2.9], [8.5, 2.7]] as const) root.add(tag(flowers(x, z), 'flowers'));
+  root.add(buildOrchard());
   root.add(tag(buildShops(), 'shops'));
   const f = fountain();
   f.position.copy(SQUARE.fountain);

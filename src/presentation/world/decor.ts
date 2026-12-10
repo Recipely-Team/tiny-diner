@@ -130,16 +130,19 @@ export const DECOR: readonly DecorItem[] = [
     cost: 60,
     build: () => {
       const g = new THREE.Group();
+      // Each pot with its flowers is its own group (the overlap test checks them one by one).
       for (const x of [-4.4, 2.8]) {
+        const one = new THREE.Group();
         const p = pot(0.24, 0.36, 0xe07a4f);
         p.position.set(x, 0, 4.6);
-        g.add(p);
+        one.add(p);
         for (let i = 0; i < 4; i++) {
           const a = (i / 4) * Math.PI * 2;
           const f = mesh(new THREE.SphereGeometry(0.1, 16, 12), [0xff6b81, 0xffc94a, 0xcdb8ff, 0xffffff][i] ?? 0xff6b81, { outline: 0.012 });
           f.position.set(x + Math.cos(a) * 0.1, 0.45, 4.6 + Math.sin(a) * 0.1);
-          g.add(f);
+          one.add(f);
         }
+        g.add(one);
       }
       return g;
     },

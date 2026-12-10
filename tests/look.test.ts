@@ -57,3 +57,21 @@ describe('town camera near buildings', () => {
     }
   });
 });
+
+describe('paths off the street', () => {
+  // The paths to the farm gate and the square were never drawn: they start on the street (their
+  // first segment is skipped), and a path running south was wound facing down, so it was culled.
+  it('face up whichever way they run, even when their first segment is skipped', async () => {
+    const { ribbon } = await import('@presentation/world/landscape');
+    for (const pts of [[[0, 0], [0, 5], [0.2, 10]], [[0, 10], [0, 5], [0.2, 0]]] as const) {
+      const m = ribbon(pts, 1, 0, 0x996633, 20, (_x, z) => z < 1 || z > 9);
+      const pos = m.geometry.getAttribute('position');
+      const idx = m.geometry.getIndex();
+      expect(idx).not.toBeNull();
+      if (idx === null) return;
+      const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(pos, idx.getX(k)));
+      const normal = new THREE.Vector3().crossVectors(new THREE.Vector3().subVectors(b as THREE.Vector3, a as THREE.Vector3), new THREE.Vector3().subVectors(c as THREE.Vector3, a as THREE.Vector3));
+      expect(normal.y).toBeGreaterThan(0);
+    }
+  });
+});
