@@ -1,107 +1,25 @@
 import * as THREE from 'three';
-import { mesh, toon } from '@presentation/world/materials';
+import { mesh } from '@presentation/world/materials';
 import { STATION } from '@presentation/world/town-layout';
 import { painted } from '@presentation/world/textures';
 import { buildStationDecor } from '@presentation/world/station-decor';
+import { SW } from '@presentation/world/swedish-parts';
+import { STATION_COLORS, buildStationHouse } from '@presentation/world/station-house';
 
 /**
  * The little railway station south of the town (owner 2026-11-28: "you can make a train station
  * too — I haven't seen a train yet"): a stone platform with a yellow edge and a ramp at the town
  * end, a striped canopy, a cream station house with a red roof, a clock and a name board, benches,
  * lamps and flower tubs. The train stops here (`train.ts`); the chef walks up the ramp to watch.
+ * 2026-12-10 (owner: "Swedish historical … cute"; concept `docs/concepts/station.jpg`): the house is
+ * a sage-green plank station with white corner boards, a red-brown metal roof and a carved centre
+ * gable on each side; the towers, shelters and canopy share its colours.
  *
  * @remarks Built in the platform's own frame (x along the rails, +z toward them) and turned to
  * the line (`STATION.yaw`); `valley.ts` uses the same frame for walking and standing on it.
  */
-const CREAM = 0xfff1dc;
-const RED = 0xe0534a;
+const { cream: CREAM, red: RED } = STATION_COLORS;
 const WOOD = 0x9c5b2c;
-
-/** The name board's canvas (a train and the word, in the player's language). */
-const board = (name: string): THREE.Mesh => {
-  const w = 2.2;
-  const h = 0.5;
-  if (typeof document === 'undefined') return new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon(CREAM));
-  const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 116;
-  const c = cv.getContext('2d');
-  if (c !== null) {
-    c.fillStyle = '#2f6f5e';
-    c.beginPath();
-    c.roundRect(4, 4, 504, 108, 30);
-    c.fill();
-    c.strokeStyle = '#ffd36b';
-    c.lineWidth = 6;
-    c.stroke();
-    c.fillStyle = '#fff6ea';
-    c.font = "900 60px 'Baloo 2', Fredoka, system-ui, sans-serif";
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(name, 256, 62, 470);
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
-};
-
-const house = (name: string): THREE.Group => {
-  const g = new THREE.Group();
-  const W = 4.0;
-  const D = 2.3;
-  const H = 2.2;
-  const walls = mesh(new THREE.BoxGeometry(W, H, D), CREAM, { outline: 0.025 });
-  walls.position.y = H / 2;
-  const base = mesh(new THREE.BoxGeometry(W + 0.12, 0.3, D + 0.12), 0xb8a68f, { outline: 0.015 });
-  base.position.y = 0.15;
-  // A pitched red roof: a triangular section with an overhang, extruded along the house.
-  const section = new THREE.Shape([new THREE.Vector2(-D / 2 - 0.35, 0), new THREE.Vector2(D / 2 + 0.35, 0), new THREE.Vector2(0, 1.15)]);
-  const roofGeo = new THREE.ExtrudeGeometry(section, { depth: W + 0.5, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-(W + 0.5) / 2, 0, 0);
-  const roof = mesh(roofGeo, RED, { outline: 0.03 });
-  roof.position.y = H;
-  const ridge = mesh(new THREE.BoxGeometry(W + 0.6, 0.12, 0.16), 0xb8432f, { outline: 0.015 });
-  ridge.position.y = H + 1.15;
-  const chimney = mesh(new THREE.BoxGeometry(0.35, 0.8, 0.35), 0xc98a5a, { outline: 0.015 });
-  chimney.position.set(-1.2, H + 0.85, -0.3);
-  g.add(walls, base, roof, ridge, chimney);
-  // A front on both sides (owner: "the station should be on the other side too, so the user can
-  // see it"): the platform side and the town side each get a door, two windows, a clock and the
-  // name board.
-  for (const side of [1, -1]) {
-    const face = new THREE.Group();
-    const door = mesh(new THREE.BoxGeometry(0.8, 1.35, 0.08), WOOD, { outline: 0.02 });
-    door.position.set(0.9, 0.68, D / 2 + 0.03);
-    const knob = mesh(new THREE.SphereGeometry(0.05, 8, 6), 0xffd36b, { outline: false });
-    knob.position.set(1.15, 0.7, D / 2 + 0.09);
-    face.add(door, knob);
-    for (const x of [-1.15, -0.2]) {
-      const frame = mesh(new THREE.BoxGeometry(0.66, 0.66, 0.06), 0xffffff, { outline: 0.015 });
-      frame.position.set(x, 1.25, D / 2 + 0.02);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), new THREE.MeshBasicMaterial({ color: 0xffd98a }));
-      glass.position.set(x, 1.25, D / 2 + 0.06);
-      const box = mesh(new THREE.BoxGeometry(0.7, 0.16, 0.2), WOOD, { outline: 0.012 });
-      box.position.set(x, 0.85, D / 2 + 0.12);
-      const blooms = mesh(new THREE.SphereGeometry(0.12, 10, 8), x < -1 ? 0xff8fab : 0xffc93c, { outline: 0.01 });
-      blooms.scale.set(2.2, 0.8, 0.8);
-      blooms.position.set(x, 0.98, D / 2 + 0.12);
-      face.add(frame, glass, box, blooms);
-    }
-    // The clock on the roof's slope over the door, and the name board under the eaves.
-    const clock = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 20), 0xffffff, { outline: 0.02 });
-    clock.rotation.x = Math.PI / 2;
-    clock.position.set(-0.7, H + 0.35, D / 2 + 0.45);
-    const hourHand = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.01), toon(0x2d2a33));
-    hourHand.position.set(-0.7, H + 0.41, D / 2 + 0.5);
-    const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.01), toon(0x2d2a33));
-    minHand.position.set(-0.62, H + 0.35, D / 2 + 0.5);
-    const sign = board(name);
-    sign.position.set(0.55, H - 0.25, D / 2 + 0.06);
-    face.add(clock, hourHand, minHand, sign);
-    face.rotation.y = side > 0 ? 0 : Math.PI;
-    g.add(face);
-  }
-  return g;
-};
 
 /** A lamp post with a warm lantern. */
 const lamp = (): THREE.Group => {
@@ -238,13 +156,13 @@ export const buildStation = (name: string): THREE.Group => {
   // The canopy over the middle of the platform: four posts and a striped roof.
   for (const x of [-1.6, 3.4]) {
     for (const z of [-0.75, 0.92]) {
-      const post = mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 8), 0x3f7f6a, { outline: 0.012 });
+      const post = mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.3, 8), SW.trim, { outline: 0.012 });
       post.position.set(x, top + 1.15, z);
       root.add(post);
     }
   }
   for (let i = 0; i < 6; i++) {
-    const stripe = mesh(new THREE.BoxGeometry(5.6 / 6, 0.1, 2.0), i % 2 === 0 ? RED : CREAM, { outline: 0.012 });
+    const stripe = mesh(new THREE.BoxGeometry(5.6 / 6, 0.1, 2.0), i % 2 === 0 ? RED : 0x7a3127, { outline: 0.012 });
     stripe.position.set(-1.9 + (i + 0.5) * (5.6 / 6), top + 2.35, 0.08);
     stripe.rotation.x = -0.12;
     root.add(stripe);
@@ -271,7 +189,7 @@ export const buildStation = (name: string): THREE.Group => {
   // Valance, flower baskets, the hanging clock, a luggage cart, the cupola (`station-decor.ts`).
   buildStationDecor(root, top);
   // The station house behind the platform (away from the rails).
-  const h = house(name);
+  const h = buildStationHouse(name);
   h.position.set(STATION.house.x, 0, STATION.house.z);
   root.add(h);
   // Across the rails: the far platform, and the covered footbridge joining the two.

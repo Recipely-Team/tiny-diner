@@ -8,8 +8,8 @@ import { STATION } from '@presentation/world/town-layout';
  * from the canopy, a luggage cart piled with suitcases, and a cupola with a weathervane on the
  * station house. Built in the platform's frame (`station.ts`).
  */
-const RED = 0xe0534a;
-const CREAM = 0xfff1dc;
+const RED = 0x8e3b2e;
+const CREAM = 0xf3eadb;
 const WOOD = 0x9c5b2c;
 const IRON = 0x2d2a33;
 const GOLD = 0xe9b949;
