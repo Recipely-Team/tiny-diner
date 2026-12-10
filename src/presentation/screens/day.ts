@@ -11,11 +11,11 @@ import { giftsFor, totalStars } from '@domain/rewards';
 import { DECOR } from '@presentation/world/decor';
 import { hud, kitchen, scene, setCameraMode, toScreen } from '@presentation/app/stage';
 import { usePlace } from '@presentation/world/kitchen';
-import { dayFor as dayNumbered, placeOf, shownDay } from '@domain/places';
+import { PIZZA_PLACE, dayFor as dayNumbered, placeOf, shownDay } from '@domain/places';
 import { S, isGuest } from '@presentation/app/state';
 import { leaveCoop } from '@presentation/screens/coop';
 import { showQuickSay } from '@presentation/game/quick-say';
-import { showTitle } from '@presentation/screens/title';
+import { showPizzaPlace, showTitle } from '@presentation/screens/title';
 import { showInside } from '@presentation/screens/inside';
 
 /** One day: the intro card, the day itself, the results, pause — solo or in a co-op room. */
@@ -149,7 +149,7 @@ const showResults = (d: DayConfig): void => {
   const next = dayNumbered(d.day + 1);
   const title = stars === 3 ? tx('res.perfect') : stars > 0 ? tx('res.complete') : tx('res.closing');
   if (stars > 0) Sfx.win();
-  const card = hud.showCard(`<h2>${title}</h2>${starsRow(stars)}<p><b style="font-size:28px">${coins}</b> ${tx('res.coins')} · ${tx('res.served', { n: diner.served })}${diner.lost > 0 ? ` · ${tx('res.lost', { n: diner.lost })}` : ''}${diner.bestStreak > 2 ? ` · ${tx('res.streak', { n: diner.bestStreak })}` : ''}${diner.freshBonus > 0 ? ` · ${tx('res.fresh', { n: diner.freshBonus })}` : ''}</p><p class="sub">${tx('res.saved')} ${walletHtml()}</p>${giftLine}<div class="btns"><button class="btn blue" data-again>${tx('btn.again')}</button>${next !== undefined && stars > 0 ? `<button class="btn green" data-next>${tx('btn.next')}</button>` : ''}<button class="btn" data-shop>${tx('btn.upgrades')}</button><button class="btn" data-menu>${tx('btn.menu')}</button></div>`);
+  const card = hud.showCard(`<h2>${title}</h2>${starsRow(stars)}<p><b style="font-size:28px">${coins}</b> ${tx('res.coins')} · ${tx('res.served', { n: diner.served })}${diner.lost > 0 ? ` · ${tx('res.lost', { n: diner.lost })}` : ''}${diner.bestStreak > 2 ? ` · ${tx('res.streak', { n: diner.bestStreak })}` : ''}${diner.freshBonus > 0 ? ` · ${tx('res.fresh', { n: diner.freshBonus })}` : ''}</p><p class="sub">${tx('res.saved')} ${walletHtml()}</p>${giftLine}<div class="btns"><button class="btn blue" data-again>${tx('btn.again')}</button>${next !== undefined && stars > 0 ? `<button class="btn green" data-next>${tx('btn.next')}</button>` : ''}<button class="btn" data-shop>${tx('btn.upgrades')}</button>${canBuyPizza() ? `<button class="btn green" data-pizza>${tx('pizza.forSale')}</button>` : ''}<button class="btn" data-menu>${tx('btn.menu')}</button></div>`);
   card.querySelector('[data-shop]')?.addEventListener('click', () => {
     Sfx.click();
     showShop(() => showResultsAgain());
@@ -165,6 +165,11 @@ const showResults = (d: DayConfig): void => {
       showInside();
     });
     c2.querySelector('[data-shop]')?.addEventListener('click', () => showShop(showResultsAgain));
+    c2.querySelector('[data-pizza]')?.addEventListener('click', () => {
+      S.diner?.dispose();
+      S.diner = null;
+      showPizzaPlace();
+    });
   };
   card.querySelector('[data-again]')?.addEventListener('click', () => {
     Sfx.click();
@@ -185,6 +190,19 @@ const showResults = (d: DayConfig): void => {
     if (S.coop?.isHost === true) S.coop.event({ kind: 'menu' });
     showInside();
   });
+  card.querySelector('[data-pizza]')?.addEventListener('click', () => {
+    Sfx.click();
+    S.diner?.dispose();
+    S.diner = null;
+    if (S.coop?.isHost === true) S.coop.event({ kind: 'menu' });
+    showPizzaPlace();
+  });
+};
+
+/** A solo or host player whose savings now cover the pizza place they do not own yet (the moment to say so). */
+const canBuyPizza = (): boolean => {
+  const p = Progress.get();
+  return !isGuest() && !p.owned.includes(PIZZA_PLACE.id) && p.wallet >= PIZZA_PLACE.cost;
 };
 
 export const setPaused = (on: boolean): void => {

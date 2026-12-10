@@ -14,6 +14,21 @@ await p.goto(process.env.URL ?? 'http://localhost:5191/');
 await p.waitForSelector('[data-town], [data-places]', { timeout: 60000 });
 await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: Math.max(x.wallet, 1000), owned: x.owned.filter((id) => id !== 'pizza-place') })));
 
+// A burger day ends with the savings for the pizza place: the results card offers it.
+await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: 1000 })));
+await p.waitForSelector('[data-go]');
+await p.click('[data-go]');
+await p.waitForSelector('[data-go]');
+await p.click('[data-go]');
+await p.waitForFunction(() => window.__diner() !== null, null, { timeout: 30000 });
+await p.evaluate(() => window.__diner().update(999, 0));
+await p.waitForSelector('[data-menu]', { timeout: 20000 });
+check('the results card offers the pizza place once the savings cover it', (await p.$('[data-pizza]')) !== null);
+await p.click('[data-pizza]');
+await p.waitForSelector('[data-buy]');
+check('…and the offer opens its buy card', (await p.$('[data-buy]:not([disabled])')) !== null);
+await p.click('[data-back]');
+await p.waitForSelector('[data-places]');
 // The burger place's menu keeps the next unlock in sight: the pizza place and what it still costs.
 await p.evaluate(() => window.__progressApi.update((x) => ({ ...x, wallet: 230 })));
 await p.click('[data-places]');
