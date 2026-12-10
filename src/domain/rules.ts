@@ -83,7 +83,7 @@ export const matches = (plate: readonly Ing[], r: Recipe, bake?: Bake): boolean 
   plate.length === r.needs.length && r.needs.every((n) => plate.includes(n)) && (r.oven === true ? bake === 'baked' : bake === undefined);
 
 /** The state of a whole pizza after `t` seconds in the oven (undefined: still raw). */
-export const bakeState = (t: number): Bake | undefined => (t >= OVEN.burnSec ? 'burnt' : t >= OVEN.bakeSec ? 'baked' : undefined);
+export const bakeState = (t: number, burnMod = 1): Bake | undefined => (t >= OVEN.burnSec * burnMod ? 'burnt' : t >= OVEN.bakeSec ? 'baked' : undefined);
 
 /** A plate the oven takes: raw, with dough on it. */
 export const canBake = (plate: readonly Ing[], bake?: Bake): boolean => bake === undefined && plate.includes('dough');
@@ -167,7 +167,7 @@ export const pickOrder = (day: DayConfig, rand: () => number = Math.random): Rec
 
 /** Diner upgrades bought with saved coins between days (the light meta the research recommends). */
 export interface Upgrade {
-  readonly id: 'shoes' | 'grill' | 'tipjar' | 'music';
+  readonly id: 'shoes' | 'grill' | 'tipjar' | 'music' | 'stone';
   readonly name: string;
   readonly desc: string;
   readonly cost: number;
@@ -177,6 +177,7 @@ export const UPGRADES: readonly Upgrade[] = [
   { id: 'shoes', name: 'Comfy shoes', desc: 'The chef walks 20 % faster.', cost: 60 },
   { id: 'grill', name: 'Hot grill', desc: 'Patties cook 25 % faster.', cost: 90 },
   { id: 'music', name: 'Cozy music', desc: 'Guests wait 20 % longer.', cost: 120 },
+  { id: 'stone', name: 'Stone oven floor', desc: 'Pizzas take 50 % longer to burn.', cost: 140 },
   { id: 'tipjar', name: 'Tip jar', desc: 'Tips are 50 % bigger.', cost: 150 },
 ];
 
@@ -185,6 +186,8 @@ export interface Mods {
   readonly grill: number;
   readonly patience: number;
   readonly tip: number;
+  /** The pizza oven's time before a baked pizza burns (stone oven floor). */
+  readonly burn: number;
 }
 
 export const modsFor = (owned: readonly string[]): Mods => ({
@@ -192,6 +195,7 @@ export const modsFor = (owned: readonly string[]): Mods => ({
   grill: owned.includes('grill') ? 1.25 : 1,
   patience: owned.includes('music') ? 1.2 : 1,
   tip: owned.includes('tipjar') ? 1.5 : 1,
+  burn: owned.includes('stone') ? 1.5 : 1,
 });
 
 /** Bonus for serving in a row without anyone leaving: 0, 0, 3, 6, 9, 12 (capped). */

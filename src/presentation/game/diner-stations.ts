@@ -30,7 +30,7 @@ export const tickStations = (d: Diner, dt: number): void => {
   for (const s of d.kitchen.stations) {
     const st = d.state.get(s.id);
     if (st === undefined) continue;
-    const r = tickStation(s.kind, st, dt, d.mods.grill);
+    const r = tickStation(s.kind, st, dt, d.mods.grill, d.mods.burn);
     d.state.set(s.id, r.station);
     if (r.event !== null) {
       drawStation(d, s);

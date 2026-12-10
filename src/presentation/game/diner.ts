@@ -68,7 +68,7 @@ export class Diner {
     readonly kitchen: Kitchen,
     readonly day: DayConfig,
     readonly events: DinerEvents,
-    readonly mods: Mods = { speed: 1, grill: 1, patience: 1, tip: 1 },
+    readonly mods: Mods = { speed: 1, grill: 1, patience: 1, tip: 1, burn: 1 },
   ) {
     this.chef.speed *= mods.speed;
     this.timeLeft = day.seconds;

@@ -8,7 +8,7 @@ export type TickEvent = 'cooked' | 'burnt' | 'chopped' | 'plate' | null;
  * Advances one station by `dt` seconds (pure): grills cook then burn (sped up by the grill
  * upgrade `grillMod`), the board finishes chopping, a served plate comes back after a moment.
  */
-export const tickStation = (kind: StationKind, st: StationState, dt: number, grillMod: number): { station: StationState; event: TickEvent } => {
+export const tickStation = (kind: StationKind, st: StationState, dt: number, grillMod: number, burnMod = 1): { station: StationState; event: TickEvent } => {
   if (kind === 'grill' && st.item !== null) {
     const grillT = st.grillT + dt * grillMod;
     const next = grillState(grillT);
@@ -17,7 +17,7 @@ export const tickStation = (kind: StationKind, st: StationState, dt: number, gri
   }
   if (kind === 'oven' && st.plate !== null) {
     const grillT = st.grillT + dt * grillMod;
-    const next = bakeState(grillT);
+    const next = bakeState(grillT, burnMod);
     if (next === st.bake) return { station: { ...st, grillT }, event: null };
     return { station: { ...st, grillT, ...(next === undefined ? {} : { bake: next }) }, event: next === 'baked' ? 'cooked' : next === 'burnt' ? 'burnt' : null };
   }
@@ -36,12 +36,13 @@ export const tickStation = (kind: StationKind, st: StationState, dt: number, gri
 
 /** Progress rings over busy stations: cooking, done (turning to burn) and chopping. */
 export type RingKind = 'cook' | 'done' | 'burn' | 'chop';
-export const ringOf = (kind: StationKind, st: StationState): { frac: number; kind: RingKind } | null => {
+export const ringOf = (kind: StationKind, st: StationState, burnMod = 1): { frac: number; kind: RingKind } | null => {
   if (kind === 'oven') {
     if (st.plate === null || st.bake === 'burnt') return null;
     const t = st.grillT;
     if (st.bake === undefined) return { frac: t / OVEN.bakeSec, kind: 'cook' };
-    return { frac: (t - OVEN.bakeSec) / (OVEN.burnSec - OVEN.bakeSec), kind: t > OVEN.burnSec - 3 ? 'burn' : 'done' };
+    const burnSec = OVEN.burnSec * burnMod;
+    return { frac: (t - OVEN.bakeSec) / (burnSec - OVEN.bakeSec), kind: t > burnSec - 3 ? 'burn' : 'done' };
   }
   if (st.item === null) return null;
   if (kind === 'grill') {

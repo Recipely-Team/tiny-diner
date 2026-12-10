@@ -215,6 +215,8 @@ export const ja: Record<Key, string> = {
   'up.grill.desc': "パティもピザも25 %速く焼ける。",
   'up.music.name': 'くつろぎBGM',
   'up.music.desc': 'お客さんが20 %長く待ってくれる。',
+  'up.stone.name': "石窯の床",
+  'up.stone.desc': "ピザが焦げるまで50 %長くなる。",
   'up.tipjar.name': 'チップ瓶',
   'up.tipjar.desc': 'チップが50 %増える。',
   'decor.plant.name': '大きなモンステラ',

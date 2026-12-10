@@ -215,6 +215,8 @@ export const zh: Record<Key, string> = {
   'up.grill.desc': "肉饼和披萨都快 25 % 做好。",
   'up.music.name': '舒缓音乐',
   'up.music.desc': '客人多等 20 %。',
+  'up.stone.name': "石板炉底",
+  'up.stone.desc': "披萨烤焦要多花 50 % 的时间。",
   'up.tipjar.name': '小费罐',
   'up.tipjar.desc': '小费多 50 %。',
   'decor.plant.name': '大龟背竹',

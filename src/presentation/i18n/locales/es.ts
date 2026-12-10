@@ -215,6 +215,8 @@ export const es: Record<Key, string> = {
   'up.grill.desc': "La carne y las pizzas se hacen un 25 % más rápido.",
   'up.music.name': 'Música relajante',
   'up.music.desc': 'Los clientes esperan un 20 % más.',
+  'up.stone.name': "Suelo de piedra",
+  'up.stone.desc': "Las pizzas tardan un 50 % más en quemarse.",
   'up.tipjar.name': 'Bote de propinas',
   'up.tipjar.desc': 'Las propinas son un 50 % mayores.',
   'decor.plant.name': 'Monstera grande',

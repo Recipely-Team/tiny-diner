@@ -215,6 +215,8 @@ export const ko: Record<Key, string> = {
   'up.grill.desc': "패티와 피자가 25 % 더 빨리 익어요.",
   'up.music.name': '아늑한 음악',
   'up.music.desc': '손님이 20 % 더 오래 기다려요.',
+  'up.stone.name': "돌 화덕 바닥",
+  'up.stone.desc': "피자가 타기까지 50 % 더 오래 걸려요.",
   'up.tipjar.name': '팁 항아리',
   'up.tipjar.desc': '팁이 50 % 더 커져요.',
   'decor.plant.name': '큰 몬스테라',

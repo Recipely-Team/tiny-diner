@@ -52,8 +52,9 @@ describe('Tiny Diner rules', () => {
 
 describe('Tiny Diner meta', () => {
   it('upgrades change the right knobs only when owned', () => {
-    expect(modsFor([])).toEqual({ speed: 1, grill: 1, patience: 1, tip: 1 });
-    expect(modsFor(['shoes', 'tipjar'])).toEqual({ speed: 1.2, grill: 1, patience: 1, tip: 1.5 });
+    expect(modsFor([])).toEqual({ speed: 1, grill: 1, patience: 1, tip: 1, burn: 1 });
+    expect(modsFor(['shoes', 'tipjar'])).toEqual({ speed: 1.2, grill: 1, patience: 1, tip: 1.5, burn: 1 });
+    expect(modsFor(['stone']).burn).toBe(1.5);
     expect(UPGRADES.every((u, i, a) => i === 0 || u.cost >= (a[i - 1] as typeof u).cost)).toBe(true);
   });
 

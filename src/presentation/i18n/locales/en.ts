@@ -214,6 +214,8 @@ export const en = {
   'up.grill.desc': "Patties cook and pizzas bake 25 % faster.",
   'up.music.name': 'Cozy music',
   'up.music.desc': 'Guests wait 20 % longer.',
+  'up.stone.name': "Stone oven floor",
+  'up.stone.desc': "Pizzas take 50 % longer to burn.",
   'up.tipjar.name': 'Tip jar',
   'up.tipjar.desc': 'Tips are 50 % bigger.',
   'decor.plant.name': 'Big monstera',

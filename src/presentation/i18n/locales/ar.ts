@@ -215,6 +215,8 @@ export const ar: Record<Key, string> = {
   'up.grill.desc': "ينضج اللحم وتُخبز البيتزا أسرع بنسبة 25 %.",
   'up.music.name': 'موسيقى هادئة',
   'up.music.desc': 'ينتظر الضيوف أطول بنسبة 20 %.',
+  'up.stone.name': "أرضية فرن حجرية",
+  'up.stone.desc': "تحتاج البيتزا وقتًا أطول بنسبة 50 % لتحترق.",
   'up.tipjar.name': 'جرة البقشيش',
   'up.tipjar.desc': 'البقشيش أكبر بنسبة 50 %.',
   'decor.plant.name': 'نبتة مونستيرا كبيرة',

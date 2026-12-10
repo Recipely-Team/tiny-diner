@@ -19,7 +19,7 @@ export const stationRings = (d: Diner): { station: Station; frac: number; kind: 
   const out: { station: Station; frac: number; kind: RingKind }[] = [];
   for (const s of d.kitchen.stations) {
     const st = d.state.get(s.id);
-    const ring = st === undefined ? null : ringOf(s.kind, st);
+    const ring = st === undefined ? null : ringOf(s.kind, st, d.mods.burn);
     if (ring !== null) out.push({ station: s, ...ring });
   }
   return out;

@@ -53,6 +53,12 @@ describe('pizza place (pure domain)', () => {
     expect(binned.hand).toEqual({ kind: 'plate', contents: [], from: 'plate-1' });
   });
 
+  it('the stone oven floor keeps a baked pizza from burning for longer', () => {
+    const put = interact(oven, emptyStation('oven'), raw(['dough'])).station;
+    expect(tickStation('oven', put, OVEN.burnSec + 0.1, 1, 1.5).station.bake).toBe('baked');
+    expect(tickStation('oven', put, OVEN.burnSec * 1.5 + 0.1, 1, 1.5).station.bake).toBe('burnt');
+  });
+
   it('the oven refuses a plate without dough, a second pizza, and an already baked one', () => {
     expect(interact(oven, emptyStation('oven'), raw(['sauce', 'cheese'])).effect).toBe('nope');
     const busy = interact(oven, emptyStation('oven'), raw(['dough'])).station;

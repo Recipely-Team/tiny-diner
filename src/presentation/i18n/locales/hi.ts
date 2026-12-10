@@ -215,6 +215,8 @@ export const hi: Record<Key, string> = {
   'up.grill.desc': "पैटी और पिज़्ज़ा 25 % तेज़ पकते हैं।",
   'up.music.name': 'सुकून भरा संगीत',
   'up.music.desc': 'मेहमान 20 % ज़्यादा इंतज़ार करते हैं।',
+  'up.stone.name': "पत्थर वाला ओवन फ़र्श",
+  'up.stone.desc': "पिज़्ज़ा जलने में 50 % ज़्यादा समय लेते हैं।",
   'up.tipjar.name': 'टिप जार',
   'up.tipjar.desc': 'टिप 50 % ज़्यादा मिलती है।',
   'decor.plant.name': 'बड़ा मॉन्स्टेरा',

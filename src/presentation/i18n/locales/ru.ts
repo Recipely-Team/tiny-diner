@@ -215,6 +215,8 @@ export const ru: Record<Key, string> = {
   'up.grill.desc': "Котлеты жарятся, а пиццы пекутся на 25 % быстрее.",
   'up.music.name': 'Уютная музыка',
   'up.music.desc': 'Гости ждут на 20 % дольше.',
+  'up.stone.name': "Каменный под печи",
+  'up.stone.desc': "Пицца подгорает на 50 % позже.",
   'up.tipjar.name': 'Банка для чаевых',
   'up.tipjar.desc': 'Чаевые на 50 % больше.',
   'decor.plant.name': 'Большая монстера',

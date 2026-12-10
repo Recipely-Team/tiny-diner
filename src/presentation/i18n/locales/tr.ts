@@ -215,6 +215,8 @@ export const tr: Record<Key, string> = {
   'up.grill.desc': "Köfteler pişer, pizzalar %25 daha hızlı fırınlanır.",
   'up.music.name': 'Huzurlu müzik',
   'up.music.desc': 'Misafirler %20 daha uzun bekler.',
+  'up.stone.name': "Taş fırın tabanı",
+  'up.stone.desc': "Pizzaların yanması %50 daha uzun sürer.",
   'up.tipjar.name': 'Bahşiş kavanozu',
   'up.tipjar.desc': 'Bahşişler %50 daha büyük.',
   'decor.plant.name': 'Büyük monstera',

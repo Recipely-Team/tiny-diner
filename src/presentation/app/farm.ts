@@ -1,6 +1,7 @@
 import { Progress, Sfx } from '@root/composition';
 import { t as tx } from '@presentation/i18n';
 import { UPGRADES } from '@domain/rules';
+import { PIZZA_PLACE } from '@domain/places';
 import { COIN, CROP_ICON } from '@presentation/ui/icons';
 import { GROW, sellValue } from '@domain/garden';
 import type { Crop } from '@domain/rules';
@@ -37,7 +38,8 @@ export const showShop = (back: () => void): void => {
   const coins = wallet();
   const row = (id: string, name: string, desc: string, cost: number, has: boolean, kind: string): string =>
     `<div class="up ${has ? 'owned' : ''}"><div><b>${name}</b><span>${desc}</span></div>${has ? `<span>${tx('shop.owned')}</span>` : `<button class="btn green" data-${kind}="${id}" ${coins < cost ? 'disabled' : ''}>${tx('shop.cost', { n: cost })}</button>`}</div>`;
-  const rows = UPGRADES.map((u) => row(u.id, tx(`up.${u.id}.name`), tx(`up.${u.id}.desc`), u.cost, owned.includes(u.id), 'buy')).join('');
+  // The stone oven floor is the pizza place's: offered once the place is bought.
+  const rows = UPGRADES.filter((u) => u.id !== 'stone' || owned.includes(PIZZA_PLACE.id)).map((u) => row(u.id, tx(`up.${u.id}.name`), tx(`up.${u.id}.desc`), u.cost, owned.includes(u.id), 'buy')).join('');
   const decorRows = DECOR.map((d) => row(d.id, tx(`decor.${d.id}.name`), tx(`decor.${d.id}.desc`), d.cost, decor.includes(d.id), 'decor')).join('');
   // The market buys the farm's produce (games API decides the price and pays the shared wallet).
   const pantry = Progress.farm()?.pantry ?? {};

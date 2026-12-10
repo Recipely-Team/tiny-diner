@@ -215,6 +215,8 @@ export const id: Record<Key, string> = {
   'up.grill.desc': "Patty matang dan pizza terpanggang 25 % lebih cepat.",
   'up.music.name': 'Musik santai',
   'up.music.desc': 'Tamu menunggu 20 % lebih lama.',
+  'up.stone.name': "Lantai oven batu",
+  'up.stone.desc': "Pizza butuh 50 % lebih lama untuk gosong.",
   'up.tipjar.name': 'Toples tip',
   'up.tipjar.desc': 'Tip 50 % lebih besar.',
   'decor.plant.name': 'Monstera besar',
