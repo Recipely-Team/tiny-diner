@@ -96,7 +96,8 @@ await p.waitForFunction(() => window.__diner()?.state.get('oven-1')?.plate !== n
 check(`the raw ${order.id} went into the oven`, await p.evaluate(() => window.__diner().cooks[0].hand === null));
 await p.waitForTimeout(2500);
 await p.screenshot({ path: OUT + '/pizza-6-baking.png' });
-await p.waitForFunction(() => window.__diner()?.state.get('oven-1')?.bake === 'baked', null, { timeout: 30000 });
+// Software GL runs ~3.5 fps here and game time follows frames: the bake lands near 30 s of wall time.
+await p.waitForFunction(() => window.__diner()?.state.get('oven-1')?.bake === 'baked', null, { timeout: 60000 });
 await tap('oven-1', '"baked"');
 await p.screenshot({ path: OUT + '/pizza-7-baked.png' });
 const coins = await p.evaluate(() => window.__diner().coins);

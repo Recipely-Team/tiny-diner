@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
-import { SW, sbox } from '@presentation/world/swedish-parts';
+import { SW, detail, sbox } from '@presentation/world/swedish-parts';
 
 /**
  * The pizza inn's own pieces (concept `docs/concepts/pizza.jpg`): the carved oval sign with a
@@ -65,7 +65,7 @@ export const hangingSign = (h: number): THREE.Group => {
   face.position.set(1.15, h - 1.15, 0.09);
   g.add(board, rim, face);
   for (const dx of [-0.5, 0.5]) {
-    const chain = sbox(0.03, 0.38, 0.03, SW.iron, false);
+    const chain = detail(0.03, 0.38, 0.03, SW.iron);
     chain.position.set(1.15 + dx, h - 0.47, 0);
     g.add(chain);
   }
@@ -135,7 +135,7 @@ export const cafeTable = (): THREE.Group => {
     back.position.set(s * 0.92, 0.7, 0);
     g.add(seat, back);
     for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]] as const) {
-      const l = sbox(0.05, 0.42, 0.05, SW.woodDark, false);
+      const l = detail(0.05, 0.42, 0.05, SW.woodDark);
       l.position.set(s * 0.72 + dx, 0.21, dz);
       g.add(l);
     }
@@ -149,7 +149,7 @@ export const stripedAwning = (w: number, out = 1.0): THREE.Group => {
   const n = Math.max(6, Math.round(w / 0.42));
   const tilt = 0.45;
   for (let i = 0; i < n; i++) {
-    const st = sbox(w / n, 0.05, out, i % 2 === 0 ? PZ.stripeRed : SW.white, false);
+    const st = detail(w / n, 0.05, out, i % 2 === 0 ? PZ.stripeRed : SW.white);
     st.rotation.x = tilt;
     st.position.set(-w / 2 + (i + 0.5) * (w / n), -Math.sin(tilt) * out / 2, Math.cos(tilt) * out / 2);
     g.add(st);

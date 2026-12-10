@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mesh } from '@presentation/world/materials';
 import { DINER, PIZZA, PIZZA_SITE } from '@presentation/world/town-layout';
-import { SW, brickChimney, cornerBoard, doubleDoor, drainpipe, flowerBox, paneWindow, plankWall, postLantern, sbox, stringLights, wallLantern, type WallColors } from '@presentation/world/swedish-parts';
+import { SW, brickChimney, detail, cornerBoard, doubleDoor, drainpipe, flowerBox, paneWindow, plankWall, postLantern, sbox, stringLights, wallLantern, type WallColors } from '@presentation/world/swedish-parts';
 import { gableRoof } from '@presentation/world/swedish-roof';
 import { PZ, breadOven, cafeTable, hangingSign, pizzaFace, stripedAwning } from '@presentation/world/pizza-parts';
 
@@ -170,14 +170,14 @@ const sidesAndBack = (g: THREE.Group): void => {
 const terrace = (g: THREE.Group): void => {
   const { x0, x1, z1, terraceZ1, doorX } = DINER;
   for (let z = z1 + 0.15, i = 0; z < terraceZ1; z += 0.3, i++) {
-    const plank = sbox(doorX - 0.85 - x0, 0.06, 0.28, i % 2 === 0 ? 0xc79a66 : 0xb98b58, false);
+    const plank = detail(doorX - 0.85 - x0, 0.06, 0.28, i % 2 === 0 ? 0xc79a66 : 0xb98b58);
     plank.position.set((x0 + doorX - 0.85) / 2, 0.03, z);
     g.add(plank);
   }
   for (let i = 0; i < 12; i++) {
     const x = doorX - 0.55 + (i % 4) * 0.52;
     if (x > x1) continue;
-    const st = sbox(0.5, 0.05, 0.42, i % 3 === 0 ? SW.stoneDark : SW.stone, false);
+    const st = detail(0.5, 0.05, 0.42, i % 3 === 0 ? SW.stoneDark : SW.stone);
     st.position.set(x, 0.025, z1 + 0.25 + Math.floor(i / 4) * 0.46);
     g.add(st);
   }
@@ -263,7 +263,9 @@ export const buildPizzaPlace = (): PizzaPlace => {
   terrace(deck);
   outside.userData['prop'] = 'pizza place';
   deck.userData['prop'] = 'pizza terrace';
-  root.add(outside, deck, openLook(), closedLook());
+  // The looks hang on the building, so they hide with it for a day (planks across the door showed then).
+  outside.add(openLook(), closedLook());
+  root.add(outside, deck);
   return { root, outside, terrace: deck };
 };
 

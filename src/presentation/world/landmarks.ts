@@ -14,6 +14,8 @@ import { gableRoof } from '@presentation/world/swedish-roof';
  * - `spinLandmarks(dt)` turns the sails, per frame (the loop skips it with reduced motion).
  */
 const sails = new THREE.Group();
+// Only the sails turn: they stay out of the static merge, the mill and the cave bake in.
+sails.userData['dynamic'] = true;
 
 /** The Öland mill's dark wood, its stones and the pale lattice of its sails. */
 const MW = { body: 0x6b4a33, batten: 0x5a3d2a, roof: 0x5e4433, seam: 0x4d3727, stone: 0xa9a39a, stoneDark: 0x8d877f, sail: 0xd9b98a, sack: 0xe8d6b0 } as const;
@@ -187,7 +189,6 @@ const cave = (): THREE.Group => {
 /** The windmill and the cave, placed and turned toward the town. */
 export const buildLandmarks = (): THREE.Group => {
   const root = new THREE.Group();
-  root.userData['dynamic'] = true;
   const mill = windmill();
   mill.position.set(MILL.x, 0, MILL.z);
   mill.rotation.y = MILL.faces;

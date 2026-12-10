@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
-import { SW, cornerBoard, sbox, type WallColors } from '@presentation/world/swedish-parts';
+import { SW, cornerBoard, detail, sbox, type WallColors } from '@presentation/world/swedish-parts';
 import { gableRoof } from '@presentation/world/swedish-roof';
 
 /**
@@ -25,19 +25,18 @@ export const poleFence = (a: THREE.Vector3, b: THREE.Vector3): THREE.Group => {
     const pole = new THREE.Mesh(geo, toon(i % 3 === 0 ? F.poleDark : F.pole));
     pole.rotation.z = -(Math.PI / 2 - tilt);
     pole.position.set(u + run / 2, 0.08 + rise / 2, (i % 2) * 0.04 - 0.02);
-    pole.castShadow = true;
     g.add(pole);
   }
   const n = Math.max(1, Math.round(len / 1.3));
   for (let k = 0; k <= n; k++) {
     const u = (k / n) * len;
     for (const s of [-1, 1]) {
-      const post = sbox(0.07, 0.95, 0.07, F.poleDark, 0.008);
+      const post = detail(0.07, 0.95, 0.07, F.poleDark);
       post.position.set(u, 0.47, s * 0.09);
       g.add(post);
     }
     for (const y of [0.35, 0.7]) {
-      const band = sbox(0.1, 0.06, 0.26, F.band, false);
+      const band = detail(0.1, 0.06, 0.26, F.band);
       band.position.set(u, y, 0);
       g.add(band);
     }
@@ -82,9 +81,9 @@ export const barn = (): THREE.Group => {
   g.add(body);
   for (let i = 1; i < 8; i++) {
     for (const s of [-1, 1]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.03, H - 0.1, 0.05), toon(F.batten));
+      const b = detail(0.03, H - 0.1, 0.05, F.batten);
       b.position.set(s * (W / 2 + 0.015), H / 2, -D / 2 + (i * D) / 8);
-      const f = new THREE.Mesh(new THREE.BoxGeometry(0.05, H - 0.1, 0.03), toon(F.batten));
+      const f = detail(0.05, H - 0.1, 0.03, F.batten);
       f.position.set(-W / 2 + (i * W) / 8, H / 2, s * (D / 2 + 0.015));
       g.add(b, f);
     }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mesh } from '@presentation/world/materials';
-import { SW, sbox, type WallColors } from '@presentation/world/swedish-parts';
+import { SW, detail, sbox, type WallColors } from '@presentation/world/swedish-parts';
 
 /**
  * Roofs for the Swedish village buildings (concepts in `docs/concepts/`): a gabled roof of
@@ -15,6 +15,7 @@ import { SW, sbox, type WallColors } from '@presentation/world/swedish-parts';
 const flatGeo = (tris: readonly number[]): THREE.BufferGeometry => {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+  geo.setIndex(Array.from({ length: tris.length / 3 }, (_, i) => i));
   geo.computeVertexNormals();
   return geo;
 };
@@ -33,7 +34,7 @@ export const gableRoof = (w: number, d: number, rise: number, c: WallColors, ove
     slab.position.set(0, rise - Math.sin(slope) * mid + 0.07, s * Math.cos(slope) * mid);
     g.add(slab);
     for (let x = -span / 2 + 0.3; x < span / 2 - 0.1; x += 0.42) {
-      const seam = sbox(0.04, 0.05, len, c.seam, false);
+      const seam = detail(0.04, 0.05, len, c.seam);
       seam.rotation.x = s * slope;
       seam.position.set(x, rise - Math.sin(slope) * mid + 0.16, s * Math.cos(slope) * mid);
       g.add(seam);
@@ -80,6 +81,7 @@ export const hippedRoof = (w: number, d: number, rise: number, tile: number, til
     const yy = (along / hd) * rise;
     for (const s of [-1, 1]) {
       const row = mesh(new THREE.CylinderGeometry(0.05, 0.05, Math.max(0.3, wAt * 2), 8), tileDark, { outline: false });
+      row.castShadow = false;
       row.rotation.z = Math.PI / 2;
       row.position.set(0, yy + 0.04, s * (hd - along));
       row.rotation.x = s * slope;

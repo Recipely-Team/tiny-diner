@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { mesh } from '@presentation/world/materials';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mesh, toon } from '@presentation/world/materials';
 
 /**
  * Building blocks for the town's Swedish village buildings (owner 2026-12-10: "like Swedish
@@ -40,6 +41,17 @@ export interface WallColors {
 
 export const sbox = (w: number, h: number, d: number, color: number, outline: number | false = 0.02): THREE.Mesh => mesh(new THREE.BoxGeometry(w, h, d), color, { outline });
 
+/**
+ * A thin surface detail (batten, glazing bar, seam, stone): a plain box, not rounded, casting no
+ * shadow — hundreds of them per building, so each costs 12 triangles, not a rounded box and a
+ * shadow pass (the pizza e2e's oven missed its 30 s wait in software GL when they were full parts).
+ */
+export const detail = (w: number, h: number, d: number, color: number): THREE.Mesh => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(color));
+  m.receiveShadow = true;
+  return m;
+};
+
 /** A plank wall `w` wide and `h` tall: the boards, a batten every 0.32 and a grey stone plinth. */
 export const plankWall = (w: number, h: number, c: WallColors, depth = 0.22): THREE.Group => {
   const g = new THREE.Group();
@@ -48,7 +60,7 @@ export const plankWall = (w: number, h: number, c: WallColors, depth = 0.22): TH
   g.add(body);
   const n = Math.floor(w / 0.32);
   for (let i = 1; i < n; i++) {
-    const b = sbox(0.05, h - 0.55, 0.03, c.batten, false);
+    const b = detail(0.05, h - 0.55, 0.03, c.batten);
     b.position.set(-w / 2 + i * (w / n), 0.45 + (h - 0.55) / 2, depth / 2 + 0.012);
     g.add(b);
   }
@@ -56,7 +68,7 @@ export const plankWall = (w: number, h: number, c: WallColors, depth = 0.22): TH
   plinth.position.y = 0.21;
   g.add(plinth);
   for (let x = -w / 2 + 0.3; x < w / 2 - 0.1; x += 0.55) {
-    const s = sbox(0.36, 0.12, 0.03, SW.stoneDark, false);
+    const s = detail(0.36, 0.12, 0.03, SW.stoneDark);
     s.position.set(x, 0.24 + ((Math.round(x * 4) % 2) * 0.1), depth / 2 + 0.05);
     g.add(s);
   }
@@ -99,12 +111,12 @@ export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = t
   pane.position.set(0, h / 2, 0.065);
   g.add(frame, pane);
   for (let i = 1; i < cols; i++) {
-    const bar = sbox(0.05, h, 0.04, SW.frame, false);
+    const bar = detail(0.05, h, 0.04, SW.frame);
     bar.position.set(-w / 2 + (i * w) / cols, h / 2, 0.08);
     g.add(bar);
   }
   for (let j = 1; j < rows; j++) {
-    const bar = sbox(w, 0.05, 0.04, SW.frame, false);
+    const bar = detail(w, 0.05, 0.04, SW.frame);
     bar.position.set(0, (j * h) / rows, 0.08);
     g.add(bar);
   }
@@ -130,11 +142,11 @@ export const doubleDoor = (): THREE.Group => {
     leaf.position.set(s * 0.36, 1.13, 0.05);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.05), new THREE.MeshBasicMaterial({ color: SW.glass }));
     glass.position.set(s * 0.36, 1.55, 0.095);
-    const bar = sbox(0.04, 1.05, 0.03, SW.white, false);
+    const bar = detail(0.04, 1.05, 0.03, SW.white);
     bar.position.set(s * 0.36, 1.55, 0.1);
-    const bar2 = sbox(0.48, 0.04, 0.03, SW.white, false);
+    const bar2 = detail(0.48, 0.04, 0.03, SW.white);
     bar2.position.set(s * 0.36, 1.55, 0.1);
-    const panel = sbox(0.46, 0.55, 0.03, SW.trim, false);
+    const panel = detail(0.46, 0.55, 0.03, SW.trim);
     panel.position.set(s * 0.36, 0.5, 0.1);
     const handle = sbox(0.04, 0.32, 0.05, SW.iron, false);
     handle.position.set(s * 0.08, 1.05, 0.13);
@@ -173,21 +185,17 @@ export const postLantern = (h = 0.85): THREE.Group => {
   return g;
 };
 
-/** Warm bulbs on a sagging wire from `a` to `b` (string lights). */
-export const stringLights = (a: THREE.Vector3, b: THREE.Vector3, sag = 0.18): THREE.Group => {
-  const g = new THREE.Group();
+/** Warm bulbs on a sagging wire from `a` to `b` (string lights), as one mesh: they sit outside the merge. */
+export const stringLights = (a: THREE.Vector3, b: THREE.Vector3, sag = 0.18): THREE.Mesh => {
   const n = Math.max(4, Math.round(a.distanceTo(b) / 0.35));
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffe3a0 });
-  const geo = new THREE.SphereGeometry(0.05, 8, 6);
+  const bulbs: THREE.BufferGeometry[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const p = a.clone().lerp(b, t);
     p.y -= Math.sin(t * Math.PI) * sag;
-    const bulb = new THREE.Mesh(geo, mat);
-    bulb.position.copy(p);
-    g.add(bulb);
+    bulbs.push(new THREE.SphereGeometry(0.05, 8, 6).translate(p.x, p.y, p.z));
   }
-  return g;
+  return new THREE.Mesh(mergeGeometries(bulbs) ?? new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
 };
 
 /** A drainpipe down a corner, `h` tall, with a little kick at the foot. */
@@ -211,7 +219,7 @@ export const brickChimney = (h: number): THREE.Group => {
   cap.position.y = h + 0.08;
   g.add(stack, cap);
   for (let y = 0.3; y < h - 0.1; y += 0.3) {
-    const band = sbox(0.62, 0.03, 0.62, SW.brickDark, false);
+    const band = detail(0.62, 0.03, 0.62, SW.brickDark);
     band.position.y = y;
     g.add(band);
   }
