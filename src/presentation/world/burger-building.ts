@@ -4,8 +4,9 @@ import { DINER } from '@presentation/world/town-layout';
 import { SW, brickChimney, cornerBoard, doubleDoor, drainpipe, flowerBox, paneWindow, plankWall, sbox, wallLantern, type WallColors } from '@presentation/world/swedish-parts';
 import { hippedRoof } from '@presentation/world/swedish-roof';
 import { stripedAwning } from '@presentation/world/pizza-parts';
-import { faceUv } from '@presentation/world/face-uv';
 import { windowView } from '@presentation/world/textures';
+import { BAY_FRONT_X, bay } from '@presentation/world/burger-bay';
+import { BG } from '@presentation/world/burger-palette';
 
 /**
  * The burger place's building (owner 2026-12-10: "Swedish historical … cute", "a real restaurant";
@@ -19,16 +20,6 @@ import { windowView } from '@presentation/world/textures';
  * - In the room's own coordinates (`DINER`), like the room it wraps; the whole of it hides for a day.
  * - The round burger sign stands on the ridge (`burger-place.ts` adds it at `RIDGE_TOP`).
  */
-export const BG = {
-  wall: 0xe7b23c,
-  batten: 0xd39f2f,
-  tile: 0xa8462f,
-  tileDark: 0x7d3222,
-  red: 0xd9433a,
-  chrome: 0xc9ced3,
-  door: 0x5d7a4a,
-  glassBlue: 0xffe0a0,
-} as const;
 
 export const BURGER_H = 3.0;
 // Lower and slimmer than at first (ChatGPT review 2026-12-10: "the roof is much too large and deep").
@@ -37,64 +28,11 @@ const RISE = 1.35;
 export const RIDGE_TOP = BURGER_H + RISE + 0.16;
 const COLORS: WallColors = { wall: BG.wall, batten: BG.batten, roof: BG.tile, seam: BG.tileDark, skin: 'siding' };
 const DOOR_W = 1.6;
-/**
- * The rounded corner bay: a big quarter-plus drum on the front-left corner (ChatGPT review
- * 2026-12-10: "add the concept's rounded corner bay"). Its arc runs from the west wall round to the
- * front wall, ending on both, so no gap shows; it stands 0.4 out west and 0.85 out front.
- */
-const BAY = { x: DINER.x0 + 1.2, z: DINER.z1 - 0.75, r: 1.6 } as const;
-/** Arc angles (CylinderGeometry: x = r·sin θ, z = r·cos θ): from the west wall to the front wall. */
-const BAY_A0 = -Math.PI + Math.asin((BAY.x - DINER.x0) / BAY.r);
-const BAY_A1 = Math.acos((DINER.z1 - BAY.z) / BAY.r);
-/** Where the bay meets the front wall. */
-const BAY_FRONT_X = BAY.x + BAY.r * Math.sin(BAY_A1);
-
 const wallAt = (g: THREE.Group, w: number, x: number, z: number, rot: number): void => {
   const wall = plankWall(w, BURGER_H, COLORS);
   wall.position.set(x, 0, z);
   wall.rotation.y = rot;
   g.add(wall);
-};
-
-/** A curved band of the bay: an arc of a cylinder around its corner. */
-const arc = (r: number, h: number, color: number, glass = false): THREE.Mesh => {
-  const geo = new THREE.CylinderGeometry(r, r, h, 36, 1, !glass, BAY_A0, BAY_A1 - BAY_A0);
-  if (glass) return new THREE.Mesh(faceUv(geo, 2.4), windowView('diner', BG.glassBlue));
-  return mesh(geo, color, { outline: 0.015 });
-};
-
-/** The rounded glass bay on the front-left corner: a yellow sill, curved glass with white mullions, a tiled cap. */
-const bay = (g: THREE.Group): void => {
-  const b = new THREE.Group();
-  const sill = arc(BAY.r, 0.75, BG.wall);
-  sill.position.y = 0.375;
-  const plinth = arc(BAY.r + 0.04, 0.4, SW.stone);
-  plinth.position.y = 0.2;
-  const glass = arc(BAY.r - 0.02, 1.6, 0, true);
-  glass.position.y = 0.75 + 0.8;
-  const head = arc(BAY.r + 0.03, 0.2, SW.trim);
-  head.position.y = 2.45;
-  // Its own flat cream roof below the main eave, so the main roof's eave runs over it as in the
-  // concept (at the eave, its cap cut through the main roof's corner — owner: "roof is broken").
-  const cap = mesh(new THREE.CylinderGeometry(BAY.r + 0.22, BAY.r + 0.22, 0.16, 40, 1, false, BAY_A0, BAY_A1 - BAY_A0), SW.trim, { outline: 0.016 });
-  cap.position.y = 2.63;
-  const rim = arc(BAY.r + 0.23, 0.07, BG.red);
-  rim.position.y = 2.68;
-  b.add(sill, plinth, glass, head, cap, rim);
-  for (let i = 1; i < 5; i++) {
-    const a = BAY_A0 + (i / 5) * (BAY_A1 - BAY_A0);
-    const light = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 10), new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
-    light.position.set(Math.sin(a) * (BAY.r + 0.1), 2.54, Math.cos(a) * (BAY.r + 0.1));
-    b.add(light);
-  }
-  for (let i = 0; i <= 7; i++) {
-    const a = BAY_A0 + (i / 7) * (BAY_A1 - BAY_A0);
-    const m = sbox(0.07, 1.65, 0.07, SW.trim, false);
-    m.position.set(Math.sin(a) * BAY.r, 1.55, Math.cos(a) * BAY.r);
-    b.add(m);
-  }
-  b.position.set(BAY.x, 0, BAY.z);
-  g.add(b);
 };
 
 /** The walls, corner boards, the hipped roof and its chimney. */

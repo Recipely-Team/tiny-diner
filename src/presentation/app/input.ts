@@ -6,6 +6,7 @@ import { camera, garden, hud, kitchen, renderer, yard } from '@presentation/app/
 import { tilt, turn, zoom } from '@presentation/app/town-camera';
 import type { PlaceId } from '@presentation/world/yard';
 import { S } from '@presentation/app/state';
+import { pickStation } from '@presentation/app/pick-station';
 
 /** Input: a tap on the 3D room → station or guest; a tap on an order bubble or cooking ring. */
 export const bindInput = (): void => {
@@ -115,8 +116,12 @@ export const bindInput = (): void => {
       if (seat >= 0) return act({ seat });
     }
     // The open restaurant's stations only (`usePlace` swaps the list; hidden sets still take rays).
-    const sh = ray.intersectObjects(kitchen.stations.map((s) => s.hit), false)[0];
-    if (sh !== undefined) return act({ station: sh.object.userData['station'] as string });
+    const crossed = ray.intersectObjects(kitchen.stations.map((s) => s.hit), false).flatMap((h) => {
+      const st = kitchen.stations.find((s) => s.hit === h.object);
+      return st === undefined ? [] : [{ id: st.id, spot: st.slot.getWorldPosition(new THREE.Vector3()) }];
+    });
+    const picked = pickStation(ray.ray, crossed);
+    if (picked !== null) return act({ station: picked });
     // Tapping the order bubble area near a seat also serves: nearest seat within reach.
     const p = ray.ray.origin.clone().add(ray.ray.direction.clone().multiplyScalar(-ray.ray.origin.y / ray.ray.direction.y));
     const near = kitchen.seats.map((s, i) => ({ i, d: s.spot.distanceTo(p) })).sort((a, b) => a.d - b.d)[0];
