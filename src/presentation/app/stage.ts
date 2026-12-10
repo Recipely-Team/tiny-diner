@@ -1,18 +1,15 @@
 import * as THREE from 'three';
-import { buildKitchen } from '@presentation/world/kitchen';
+import { buildKitchen, usePlace } from '@presentation/world/kitchen';
 import { mergeStatic } from '@presentation/world/merge-static';
-import { Train } from '@presentation/world/train';
 import { Hud } from '@presentation/ui/hud';
-import { GardenView } from '@presentation/world/garden';
 import { TipsJar } from '@presentation/world/tips-jar';
-import { buildYard } from '@presentation/world/yard';
-import { buildPizzaLot, setPizzaOpen } from '@presentation/world/pizza-lot';
-import { buildTown } from '@presentation/world/town';
-import { buildLandscape } from '@presentation/world/landscape';
+import { PIZZA_SITE } from '@presentation/world/town-layout';
+import type { Place } from '@domain/places';
 import { HAZE, resizeTown, skyTexture, snap, townCamera } from '@presentation/app/town-camera';
-import { buildBurgerPlace } from '@presentation/world/burger-place';
 import { Clouds } from '@presentation/world/clouds';
-import { Water } from '@presentation/world/water';
+import { setPizzaOpen } from '@presentation/world/pizza-place';
+import { burger, garden, pizza, world } from '@presentation/app/town-world';
+export { garden, train, water, world, yard } from '@presentation/app/town-world';
 
 /**
  * The stage: renderer, scene, lights, the kitchen, the camera fitted to it, and the HUD.
@@ -61,60 +58,21 @@ export const kitchen = buildKitchen();
 for (const s of kitchen.stations) s.slot.userData['dynamic'] = true;
 export const merge = mergeStatic(kitchen.root);
 scene.add(kitchen.root);
-/**
- * The farm's garden across the street (docs/garden-spec.md, `world/town-layout.ts`). Its beds are
- * merged like the room; the plants stay separate (they grow).
- */
-export const garden = new GardenView(3);
-/** The tips jar on the service counter's back end (fills while the player is away). */
-export const tipsJar = new TipsJar();
-tipsJar.root.position.set(4.0, 0.9, -2.9);
-kitchen.root.add(tipsJar.root);
-mergeStatic(garden.root);
-kitchen.root.add(garden.root);
-/** The yard around the diner: market stall, mailbox, cookbook stand (the hub, screens/title.ts). */
-export const yard = buildYard();
-mergeStatic(yard.root);
-kitchen.root.add(yard.root, yard.hits);
-/** The pizza place next door: bought with coins, it opens its own kitchen and days (`@domain/places`). */
-const pizzaLot = buildPizzaLot();
-mergeStatic(pizzaLot);
-kitchen.root.add(pizzaLot);
 /** The pizza place's front: lanterns and a painted menu once bought, planks on the door before. */
-export const showPizzaOpen = (open: boolean): void => setPizzaOpen(pizzaLot, open);
-/** The town around it all: grass, the main street, the farm, the market square, trees (never moves). */
-const town = buildTown();
-mergeStatic(town);
-kitchen.root.add(town);
-/**
- * The burger place from outside: walls, roof, signs and umbrellas show in town and hide for a day
- * (owner: "before the user goes in they shouldn't see inside"); the low terrace always shows.
- */
-const burger = buildBurgerPlace();
-mergeStatic(burger.outside);
-mergeStatic(burger.extras);
-mergeStatic(burger.terrace);
-burger.outside.visible = false;
-burger.extras.visible = false;
+export const showPizzaOpen = (open: boolean): void => setPizzaOpen(pizza, open);
 /** Redraws the burger place's name board in the player's language (after the app says which). */
 export const relabelBurger = (): void => {
   burger.relabel();
   view.needsRender = true;
 };
-kitchen.root.add(burger.outside, burger.extras, burger.terrace);
-/** The valley around the town: mountains, the river, forest, the road running away (never moves). */
-const land = buildLandscape();
-mergeStatic(land);
-kitchen.root.add(land);
+scene.add(world);
+/** The tips jar on the service counter's back end (fills while the player is away). */
+export const tipsJar = new TipsJar();
+tipsJar.root.position.set(4.0, 0.9, -2.9);
+kitchen.root.add(tipsJar.root);
 /** Clouds drifting over the mountains and the valley's edges (moved per frame, never merged). */
 export const clouds = new Clouds();
 clouds.root.visible = false;
-/** Moving water: the river's streaks, the waterfall, the fountain's ripples (per frame, never merged). */
-export const water = new Water();
-kitchen.root.add(water.root);
-/** The steam train that passes now and then on the railway (`world/train.ts`). */
-export const train = new Train();
-scene.add(train.root);
 clouds.root.userData['dynamic'] = true;
 scene.add(clouds.root);
 /** Bought decor, rebuilt whenever the shop changes it (added after the merge: a handful of meshes). */
@@ -127,7 +85,7 @@ export const bakeShadows = (): void => {
     let inRoom = false;
     for (let p: THREE.Object3D | null = o; p !== null; p = p.parent) {
       if (p.userData['dynamic'] === true) return false;
-      if (p === kitchen.root) inRoom = true;
+      if (p === kitchen.root || p === world) inRoom = true;
     }
     return inRoom;
   };
@@ -224,12 +182,33 @@ export const setCameraMode = (mode: 'yard' | 'room'): void => {
   cam.mode = mode;
   camera = mode === 'yard' ? townCamera : ortho;
   const town = mode === 'yard';
-  burger.outside.visible = town;
-  burger.extras.visible = town;
   clouds.root.visible = town;
+  syncPlace();
   scene.fog = town ? HAZE : null;
   renderer.shadowMap.needsUpdate = true;
   applyView();
+};
+
+/**
+ * Lines the world up with the open restaurant: in town everything stands where it is and both
+ * buildings show from outside; for a day the open one's walls hide (its room shows) and, for the
+ * pizza place, the world moves so its building stands round the room.
+ */
+const syncPlace = (): void => {
+  const room = cam.mode === 'room';
+  const atPizza = room && kitchen.place === 'pizza';
+  world.position.set(atPizza ? -PIZZA_SITE.x : 0, 0, atPizza ? -PIZZA_SITE.z : 0);
+  burger.outside.visible = !room || atPizza;
+  burger.extras.visible = !room || atPizza;
+  pizza.outside.visible = !atPizza;
+  renderer.shadowMap.needsUpdate = true;
+  view.needsRender = true;
+};
+
+/** Opens a restaurant's room (its stations) and lines the world up round it. */
+export const openPlace = (place: Place): void => {
+  usePlace(kitchen, place);
+  syncPlace();
 };
 
 /** Puts the town camera on a world point (the chef, when the town opens). */

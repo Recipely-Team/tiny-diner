@@ -37,7 +37,7 @@ let reach = 1;
 const BUILDINGS = [
   { x0: DINER.x0 - 0.3, x1: DINER.x1 + 0.3, z0: DINER.z0 - 0.3, z1: DINER.z1 + 0.9, h: 7.0 },
   // The whole trattoria (it grew past its old body box; the camera ended up inside its walls).
-  { x0: PIZZA.x0 - 0.5, x1: PIZZA.x1 + 0.5, z0: PIZZA.z0 - 0.5, z1: PIZZA.z1 + 0.6, h: 6.0 },
+  { x0: PIZZA.x0 - 0.7, x1: PIZZA.x1 + 0.7, z0: PIZZA.z0 - 1.2, z1: PIZZA.z1 + 1.0, h: 7.0 },
   { x0: FARM.barn.x - 1.5, x1: FARM.barn.x + 1.5, z0: FARM.barn.z - 1.7, z1: FARM.barn.z + 1.7, h: 4.6 },
 ] as const;
 export const inside = (x: number, y: number, z: number): boolean => BUILDINGS.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.h);

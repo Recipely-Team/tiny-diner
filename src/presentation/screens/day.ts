@@ -9,8 +9,7 @@ import { dressCooks, titleChef } from '@presentation/app/chefs';
 import { placeDecor, readOwned, saveBest, showShop, walletHtml } from '@presentation/app/farm';
 import { giftsFor, totalStars } from '@domain/rewards';
 import { DECOR } from '@presentation/world/decor';
-import { hud, kitchen, scene, setCameraMode, toScreen } from '@presentation/app/stage';
-import { usePlace } from '@presentation/world/kitchen';
+import { hud, kitchen, openPlace, scene, setCameraMode, toScreen } from '@presentation/app/stage';
 import { PIZZA_PLACE, dayFor as dayNumbered, placeOf, shownDay } from '@domain/places';
 import { S, isGuest } from '@presentation/app/state';
 import { leaveCoop } from '@presentation/screens/coop';
@@ -63,7 +62,7 @@ export const startDay = (base: DayConfig): void => {
   const d = dayFor(base);
   // The restaurant the day belongs to opens in the kitchen (its crates, grills or ovens, plates).
   S.place = placeOf(base.day);
-  usePlace(kitchen, S.place);
+  openPlace(S.place);
   hud.hideCard();
   setCameraMode('room');
   scene.remove(titleChef.root);

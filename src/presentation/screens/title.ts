@@ -235,7 +235,7 @@ export const showTitle = (): void => {
   scene.add(titleChef.root);
   // Out of the burger place (its room, or a day): the chef steps out of its door.
   if (cam.mode === 'room') {
-    const door = yard.places.find((q) => q.id === 'diner');
+    const door = yard.places.find((q) => q.id === (S.place === 'pizza' ? 'pizza' : 'diner'));
     titleChef.stop();
     if (door !== undefined) {
       titleChef.root.position.copy(door.spot);

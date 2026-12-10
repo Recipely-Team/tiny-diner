@@ -126,7 +126,7 @@ export const buildYard = (): Yard => {
     h.userData['bench'] = i;
     hits.add(h);
   });
-  addHit(hits, 'pizza', [PIZZA.x1 - PIZZA.x0, 3.2, PIZZA.z1 - PIZZA.z0], new THREE.Vector3((PIZZA.x0 + PIZZA.x1) / 2, 1.6, (PIZZA.z0 + PIZZA.z1) / 2));
+  addHit(hits, 'pizza', [PIZZA.x1 - PIZZA.x0, 4.4, PIZZA.z1 - PIZZA.z0], new THREE.Vector3((PIZZA.x0 + PIZZA.x1) / 2, 2.2, (PIZZA.z0 + PIZZA.z1) / 2));
   addHit(hits, 'farm', [3.0, 3.4, 3.0], FARM.barn.clone().setY(1.6));
   addHit(hits, 'station', [4.2, 3.4, 2.6], v3(stationWorld(STATION.house.x, STATION.house.z)).setY(1.7));
   addHit(hits, 'diner', [DINER.x1 - DINER.x0, 4.4, DINER.z1 - DINER.z0], new THREE.Vector3((DINER.x0 + DINER.x1) / 2, 2.2, (DINER.z0 + DINER.z1) / 2));
@@ -134,7 +134,7 @@ export const buildYard = (): Yard => {
     { id: 'diner', spot: DINER.door.clone(), faces: new THREE.Vector3(DINER.door.x, 0, 0), label: new THREE.Vector3(DINER.door.x, 5.2, DINER.z1) },
     { id: 'shop', spot: new THREE.Vector3(stallAt.x - 1.05, 0, stallAt.z), faces: stallAt, label: stallAt.clone().setY(2.6) },
     { id: 'mail', spot: new THREE.Vector3(mailAt.x + 0.75, 0, mailAt.z), faces: mailAt, label: mailAt.clone().setY(1.9) },
-    { id: 'pizza', spot: PIZZA.spot.clone(), faces: new THREE.Vector3(PIZZA.spot.x, 0, 0), label: new THREE.Vector3(PIZZA.spot.x, 3.8, PIZZA.body.z1) },
+    { id: 'pizza', spot: PIZZA.spot.clone(), faces: new THREE.Vector3(PIZZA.spot.x, 0, 0), label: new THREE.Vector3(PIZZA.spot.x, 5.2, PIZZA.z1) },
     { id: 'farm', spot: new THREE.Vector3(FARM.barn.x + 1.9, 0, FARM.barn.z), faces: FARM.barn, label: FARM.barn.clone().setY(3.6) },
     { id: 'station', spot: v3(stationWorld(0.2, 0.0)), faces: v3(stationWorld(0.2, STATION.rail)), label: v3(stationWorld(STATION.house.x, STATION.house.z)).setY(4.4) },
   ];

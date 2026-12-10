@@ -129,7 +129,7 @@ export const buildTown = (): THREE.Group => {
   flat(root, FARM.x0 + 0.2, FARM.x1 - 0.2, FARM.z0 + 0.2, FARM.z1 - 0.2, -0.12, C.field);
   // Dirt paths off the main street: to the farm gate, the pizza place's door, into the square.
   root.add(ribbon([[FARM.gateX, roadZ(FARM.gateX)], [FARM.gateX + 0.1, FARM.z0 - 0.5], [FARM.gateX, FARM.z0 + 0.6]], 1.0, -0.105, C.dirt, 20, onStreet));
-  root.add(ribbon([[PIZZA.spot.x, roadZ(PIZZA.spot.x)], [PIZZA.spot.x + 0.2, 3.6], [PIZZA.spot.x, PIZZA.body.z1 + 0.2]], 1.1, -0.105, C.dirt, 20, onStreet));
+  root.add(ribbon([[PIZZA.spot.x, roadZ(PIZZA.spot.x)], [PIZZA.spot.x, PIZZA.terraceZ1 + 0.1]], 1.1, -0.105, C.dirt, 20, onStreet));
   root.add(ribbon([[FOOTBRIDGE.x, roadZ(FOOTBRIDGE.x)], [FOOTBRIDGE.x - 0.3, 1.5], [FOOTBRIDGE.x + 0.2, -3.0], [FOOTBRIDGE.x, FOOTBRIDGE.z + 2.2]], 1.1, -0.105, C.dirt, 30, onStreet));
   root.add(ribbon([[SQUARE.fountain.x, roadZ(SQUARE.fountain.x)], [SQUARE.fountain.x - 0.2, SQUARE.z0 + 0.3]], 1.6, -0.104, C.plazaLine, 12, onStreet));
   const gateGap = 0.55;
@@ -185,7 +185,7 @@ export const buildTown = (): THREE.Group => {
     sp.position.set(x, 0, roadZ(x) - 1.15);
     root.add(tag(sp, 'signpost'));
   }
-  for (const [x, z] of [[-1.1, 7.6], [5.3, 7.7], [-0.4, 12.9], [6.0, 13.4], [-6.5, 3.9], [-12.9, 1.4], [8.5, 2.7]] as const) root.add(tag(flowers(x, z), 'flowers'));
+  for (const [x, z] of [[-1.1, 7.6], [5.3, 7.7], [-0.4, 12.9], [6.0, 13.4], [-6.5, 3.9], [-9.0, 2.9], [8.5, 2.7]] as const) root.add(tag(flowers(x, z), 'flowers'));
   const f = fountain();
   f.position.copy(SQUARE.fountain);
   root.add(tag(f, 'fountain'));

@@ -145,11 +145,12 @@ describe('town camera', () => {
   // so the camera stood inside its walls.
   it('keeps out of every building, whatever its size now', async () => {
     const { inside } = await import('@presentation/app/town-camera');
-    const { buildPizzaLot } = await import('@presentation/world/pizza-lot');
+    const { buildPizzaPlace } = await import('@presentation/world/pizza-place');
     const { buildBurgerPlace } = await import('@presentation/world/burger-place');
-    const lot = buildPizzaLot();
+    const lot = buildPizzaPlace().root;
+    lot.updateMatrixWorld(true);
     const walls: THREE.Object3D[] = [];
-    lot.traverse((o) => {
+    lot.traverse((o: THREE.Object3D) => {
       if (o.userData['prop'] === 'pizza place') walls.push(o);
     });
     const burger = buildBurgerPlace().outside;

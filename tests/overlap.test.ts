@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const { buildTown } = await import('@presentation/world/town');
 const { buildYard } = await import('@presentation/world/yard');
-const { buildPizzaLot } = await import('@presentation/world/pizza-lot');
+const { buildPizzaPlace } = await import('@presentation/world/pizza-place');
 const { buildBurgerPlace } = await import('@presentation/world/burger-place');
 const { GardenView } = await import('@presentation/world/garden');
 const { bedAt } = await import('@presentation/world/town-layout');
@@ -20,7 +20,7 @@ const SHRINK = 0.06;
  * Props built to join: a fence's end post meets the next fence and the gate posts; the burger
  * place's awning and roof sign hang on its front wall.
  */
-const JOINS = new Set(['fence|fence', 'fence|gate post', 'gate post|fence', 'burger place|awning', 'burger place|roof sign']);
+const JOINS = new Set(['fence|fence', 'fence|gate post', 'gate post|fence', 'burger place|awning', 'burger place|roof sign', 'pizza place|pizza terrace']);
 
 const props = (root: THREE.Object3D): { name: string; box: THREE.Box3 }[] => {
   root.updateMatrixWorld(true);
@@ -43,7 +43,7 @@ describe('town props never sit inside each other', () => {
   const world = new THREE.Group();
   const burger = buildBurgerPlace();
   const garden = new GardenView(9);
-  world.add(buildTown(), buildYard().root, buildPizzaLot(), burger.outside, burger.extras, garden.root);
+  world.add(buildTown(), buildYard().root, buildPizzaPlace().root, burger.outside, burger.extras, garden.root);
   // Bought decor that stands outside (the market's yard items).
   for (const id of ['pots', 'lamps', 'bench']) {
     const d = DECOR.find((x) => x.id === id)?.build();

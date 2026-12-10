@@ -143,8 +143,29 @@ export const SQUARE = {
   mailbox: new THREE.Vector3(-0.3, 0, 9.6),
 } as const;
 
-/** The closed pizza place next door (its lot and the spot before its door). */
-export const PIZZA = { x0: -12.2, x1: -6.0, z0: -3.9, z1: 3.2, body: { x0: -11.6, x1: -6.5, z0: -3.4, z1: 1.5 }, spot: new THREE.Vector3(-9.05, 0, 2.6), board: new THREE.Vector3(-7.2, 0, 2.7) } as const;
+/**
+ * The pizza place (owner 2026-12-10: "why is the pizza place in the burger place"; "places are too
+ * close, add yards between them"): a restaurant as big as the burger place, west of it past a
+ * garden yard. Its room is the burger place's room moved by `PIZZA_SITE` — for a pizza day the
+ * stage moves the world the other way, so the room's own coordinates never change (`stage.ts`).
+ */
+export const PIZZA_SITE = new THREE.Vector3(-19, 0, 0);
+const pizzaDoor = new THREE.Vector3(DINER.doorX + PIZZA_SITE.x, 0, DINER.door.z);
+export const PIZZA = {
+  x0: DINER.x0 + PIZZA_SITE.x,
+  x1: DINER.x1 + PIZZA_SITE.x,
+  z0: DINER.z0,
+  z1: DINER.z1,
+  terraceZ1: DINER.terraceZ1,
+  body: { x0: DINER.x0 + PIZZA_SITE.x, x1: DINER.x1 + PIZZA_SITE.x, z0: DINER.z0, z1: DINER.z1 },
+  /** Where the chef stands outside its door (the door opens into the dining room, as the burger place's). */
+  spot: pizzaDoor,
+  /** The menu board on its terrace, left of the door. */
+  board: new THREE.Vector3(pizzaDoor.x - 1.9, 0, DINER.z1 + 0.75),
+} as const;
+
+/** The garden yard between the two restaurants (grass, flowers, trees; owner: "add yards between them"). */
+export const YARD_GAP = { x0: PIZZA.x1, x1: DINER.x0 } as const;
 
 /**
  * The square's benches (owner 2026-11-27: "the user should be able to sit on benches"): on its south
@@ -161,12 +182,12 @@ export const BENCHES = [0.3, 0.7].map((k) => {
 
 /** Trees inside the town (x, z, size): edges and corners, never on a path, a bed or the square. */
 export const TREES: readonly (readonly [number, number, number])[] = [
-  [-16.2, -0.4, 1.0], [-14.0, -4.4, 0.9], [-14.6, 2.4, 1.0], [10.4, -3.0, 1.0], [7.8, 9.6, 1.1], [7.4, 14.4, 0.9],
-  [6.9, 12.1, 0.8], [-1.3, 15.4, 1.0], [0.9, 15.0, 0.85], [4.1, 14.8, 1.1], [-14.0, -0.6, 0.8],
+  [-9.4, -3.0, 0.9], [-7.2, -3.5, 0.8], [-9.7, 0.5, 0.8], [-6.9, 0.2, 0.75], [-26.6, -2.6, 1.0], [-26.8, 3.4, 0.9], [10.4, -3.0, 1.0], [7.8, 9.6, 1.1], [7.4, 14.4, 0.9],
+  [6.9, 12.1, 0.8], [-1.3, 15.4, 1.0], [0.9, 15.0, 0.85], [4.1, 14.8, 1.1],
 ];
 
 /** The whole town the yard camera may show: from the river and the mountains' feet to the farm's back fence. */
-export const TOWN_BOX = new THREE.Box3(new THREE.Vector3(-17.0, 0, -9.5), new THREE.Vector3(10.5, 3, 15.9));
+export const TOWN_BOX = new THREE.Box3(new THREE.Vector3(-28.0, 0, -9.5), new THREE.Vector3(10.5, 3, 15.9));
 
 /** The footbridge over the river north of the town (the path to it runs up from the main street). */
 export const FOOTBRIDGE = { x: 9.0, z: -7.4 } as const;

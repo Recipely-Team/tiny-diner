@@ -15,11 +15,12 @@ import { CAVE, DINER, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, OBSTACLES, PIZZ
  *   away from the town, the road and the river. Every spot is also an obstacle.
  */
 export const RIVER_LINE: readonly (readonly [number, number])[] = [
-  [190, -45], [110, -26], [75, -17], [44, -11.5], [24, -8.2], [10, -7.4], [0, -7.6], [-10, -7.0], [-18, -6.4], [-23.5, -2], [-26.5, 6], [-28.5, 16], [-32, 32], [-38, 60], [-48, 110], [-62, 190],
+  [190, -45], [110, -26], [75, -17], [44, -11.5], [24, -8.2], [10, -7.4], [0, -7.6], [-10, -7.2], [-18, -7.9], [-25, -7.8], [-30.5, -3], [-33, 6], [-34.5, 16], [-37, 32], [-41, 60], [-48, 110], [-62, 190],
 ];
 
-const CENTER = { x: -3, z: 3 } as const;
-const RADIUS = { x: 25, z: 20 } as const;
+// Wide enough west for the pizza place and its yard (2026-12-10); the east edge stays where it was.
+const CENTER = { x: -6, z: 3 } as const;
+const RADIUS = { x: 28, z: 20 } as const;
 
 /** How far out (x, z) is: under 1 inside the valley's walkable area, 1 on its wavy edge. */
 export const edgeOf = (x: number, z: number): number => {
@@ -151,7 +152,7 @@ const STATION_SHAPES = (() => {
  * obstacles and every tree on the walkable side, each padded by the chef's radius.
  */
 export const NAV = new NavGrid(
-  { x0: -31, x1: 25, z0: -20, z1: 28 },
+  { x0: -38, x1: 25, z0: -20, z1: 28 },
   0.25,
   [...OBSTACLES, circle(MILL.x, MILL.z, MILL.r), circle(CAVE.x, CAVE.z, CAVE.r), ...STATION_SHAPES, ...FOREST.filter((t) => t.near).map((t) => circle(t.x, t.z, 0.45 * t.s))],
   0.28,
