@@ -6,7 +6,7 @@ import { readLook } from '@presentation/world/chef-look';
 import { camera, hud, kitchen, merge, quality, relabelBurger, renderer, scene, toScreen, train } from '@presentation/app/stage';
 import { S } from '@presentation/app/state';
 import { dressCooks, titleChef } from '@presentation/app/chefs';
-import { townYaw } from '@presentation/app/town-camera';
+import { tilt, townYaw, turn, zoom } from '@presentation/app/town-camera';
 import { friendSpots } from '@presentation/app/town-friends';
 import { placeDecor, readDecor } from '@presentation/app/farm';
 import { joinFromInvite } from '@presentation/screens/coop';
@@ -71,4 +71,4 @@ Progress.onChange(() => {
 startServices();
 
 // Test hooks for an automated browser.
-Object.assign(window as object, { __diner: () => S.diner, __renderer: renderer, __scene: scene, __THREE: THREE, __camera: camera, __cam: () => camera, __kitchen: kitchen, __toScreen: toScreen, __merge: merge, __quality: quality, __act: act, __decor: readDecor, __progress: () => Progress.get(), __progressApi: Progress, __chef: titleChef, __townYaw: townYaw, __friends: friendSpots, __train: train, __build: __BUILD__ });
+Object.assign(window as object, { __diner: () => S.diner, __renderer: renderer, __scene: scene, __THREE: THREE, __camera: camera, __cam: () => camera, __kitchen: kitchen, __toScreen: toScreen, __merge: merge, __quality: quality, __act: act, __decor: readDecor, __progress: () => Progress.get(), __progressApi: Progress, __chef: titleChef, __townYaw: townYaw, __townView: { turn, tilt, zoom }, __friends: friendSpots, __train: train, __build: __BUILD__ });

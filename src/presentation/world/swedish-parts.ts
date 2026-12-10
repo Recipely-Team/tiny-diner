@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mesh, toon } from '@presentation/world/materials';
+import { mesh, outline, toon } from '@presentation/world/materials';
+import { faceUv } from '@presentation/world/face-uv';
+import { skin, skinMetres, windowView, type SkinName } from '@presentation/world/textures';
 
 /**
  * Building blocks for the town's Swedish village buildings (owner 2026-12-10: "like Swedish
@@ -37,7 +39,24 @@ export interface WallColors {
   readonly batten: number;
   readonly roof: number;
   readonly seam: number;
+  /** The painted wall skin (horizontal clapboard or vertical boards), tinted `wall`. */
+  readonly skin?: 'siding' | 'boards';
 }
+
+/**
+ * A box painted with skin `name` (tinted) at real size, outlined like every part; without the
+ * texture, a plain rounded part in `fallback`. Reports whether the paint is on (callers then skip
+ * the modelled battens, seams and stones the painting already shows).
+ */
+export const skinBox = (w: number, h: number, d: number, name: SkinName, tint: number, fallback: number, ink: number | false = 0.02): { part: THREE.Mesh; painted: boolean } => {
+  const mat = skin(name, tint);
+  if (mat === null) return { part: sbox(w, h, d, fallback, ink), painted: false };
+  const part = new THREE.Mesh(faceUv(new THREE.BoxGeometry(w, h, d), skinMetres(name)), mat);
+  part.castShadow = true;
+  part.receiveShadow = true;
+  if (ink !== false) outline(part, ink);
+  return { part, painted: true };
+};
 
 export const sbox = (w: number, h: number, d: number, color: number, outline: number | false = 0.02): THREE.Mesh => mesh(new THREE.BoxGeometry(w, h, d), color, { outline });
 
@@ -55,18 +74,19 @@ export const detail = (w: number, h: number, d: number, color: number): THREE.Me
 /** A plank wall `w` wide and `h` tall: the boards, a batten every 0.32 and a grey stone plinth. */
 export const plankWall = (w: number, h: number, c: WallColors, depth = 0.22): THREE.Group => {
   const g = new THREE.Group();
-  const body = sbox(w, h, depth, c.wall, 0.02);
+  const { part: body, painted } = c.skin === undefined ? { part: sbox(w, h, depth, c.wall, 0.02), painted: false } : skinBox(w, h, depth, c.skin, c.wall, c.wall);
   body.position.y = h / 2;
   g.add(body);
+  const { part: plinth, painted: stony } = skinBox(w + 0.04, 0.42, depth + 0.08, 'stone', 0xffffff, SW.stone, 0.015);
+  plinth.position.y = 0.21;
+  g.add(plinth);
+  if (painted && stony) return g;
   const n = Math.floor(w / 0.32);
   for (let i = 1; i < n; i++) {
     const b = detail(0.05, h - 0.55, 0.03, c.batten);
     b.position.set(-w / 2 + i * (w / n), 0.45 + (h - 0.55) / 2, depth / 2 + 0.012);
     g.add(b);
   }
-  const plinth = sbox(w + 0.04, 0.42, depth + 0.08, SW.stone, 0.015);
-  plinth.position.y = 0.21;
-  g.add(plinth);
   for (let x = -w / 2 + 0.3; x < w / 2 - 0.1; x += 0.55) {
     const s = detail(0.36, 0.12, 0.03, SW.stoneDark);
     s.position.set(x, 0.24 + ((Math.round(x * 4) % 2) * 0.1), depth / 2 + 0.05);
@@ -103,11 +123,11 @@ export const flowerBox = (w: number, box: number = SW.wood): THREE.Group => {
 };
 
 /** A many-paned white window, warm-lit, `cols` × `rows` panes, with a flower box under it. */
-export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = true): THREE.Group => {
+export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = true, view: 'diner' | 'inn' = 'inn'): THREE.Group => {
   const g = new THREE.Group();
   const frame = sbox(w + 0.2, h + 0.2, 0.08, SW.frame, 0.014);
   frame.position.set(0, h / 2, 0.02);
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: SW.glass }));
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), windowView(view, SW.glass));
   pane.position.set(0, h / 2, 0.065);
   g.add(frame, pane);
   for (let i = 1; i < cols; i++) {
@@ -213,11 +233,12 @@ export const drainpipe = (h: number): THREE.Group => {
 /** A square brick chimney with a darker cap, `h` tall above its base. */
 export const brickChimney = (h: number): THREE.Group => {
   const g = new THREE.Group();
-  const stack = sbox(0.6, h, 0.6, SW.brick, 0.02);
+  const { part: stack, painted } = skinBox(0.6, h, 0.6, 'brick', 0xffffff, SW.brick);
   stack.position.y = h / 2;
   const cap = sbox(0.76, 0.16, 0.76, SW.brickDark, 0.015);
   cap.position.y = h + 0.08;
   g.add(stack, cap);
+  if (painted) return g;
   for (let y = 0.3; y < h - 0.1; y += 0.3) {
     const band = detail(0.62, 0.03, 0.62, SW.brickDark);
     band.position.y = y;

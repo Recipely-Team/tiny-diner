@@ -28,8 +28,66 @@ const load = (name: string): Promise<THREE.Texture | null> =>
     );
   });
 
-const [cobble, grass, planks, rock] = await Promise.all([load('cobble.jpg'), load('grass.jpg'), load('planks.jpg'), load('rock.jpg')]);
+const [cobble, grass, planks, rock, siding, boards, tiles, metal, stone, brick, dinerGlass, innGlass] = await Promise.all([
+  load('cobble.jpg'), load('grass.jpg'), load('planks.jpg'), load('rock.jpg'),
+  load('siding.jpg'), load('boards.jpg'), load('tiles.jpg'), load('metal.jpg'), load('stone.jpg'), load('brick.jpg'),
+  load('diner-window.jpg'), load('inn-window.jpg'),
+]);
+const [detail, whitebrick, floor, oak] = await Promise.all([load('detail.jpg'), load('whitebrick.jpg'), load('floor.jpg'), load('oak.jpg')]);
+
+/** The grey brush-and-grain map every toon part is painted with (`painted-detail.ts`), or null. */
+export const detailTexture = (): THREE.Texture | null => detail;
 const TEX = { cobble, grass, planks, rock } as const;
+
+/**
+ * Building surfaces (owner 2026-12-10: "I didn't like the new burger place — their texture quality
+ * too bad", "I dont think these look like chatgpt images"): painted by ChatGPT for this game, each
+ * tiling every `metres` along a surface (`faceUv` gives meshes real-size UVs, so a long wall shows
+ * more boards, not wider ones). Light ones (siding, boards, metal) are painted pale and tinted per
+ * building; tiles, stone and brick carry their own colour.
+ */
+const SKINS = {
+  siding: { tex: siding, metres: 1.6 },
+  boards: { tex: boards, metres: 1.8 },
+  tiles: { tex: tiles, metres: 1.5 },
+  metal: { tex: metal, metres: 2.2 },
+  stone: { tex: stone, metres: 1.2 },
+  brick: { tex: brick, metres: 0.9 },
+  whitebrick: { tex: whitebrick, metres: 1.4 },
+  floor: { tex: floor, metres: 2.0 },
+  oak: { tex: oak, metres: 1.2 },
+} as const;
+export type SkinName = keyof typeof SKINS;
+
+/** Painted window views (not tiled): a lit diner with red booths, a candle-lit inn. */
+const GLASS = { diner: dinerGlass, inn: innGlass } as const;
+
+const skinCache = new Map<string, THREE.MeshToonMaterial>();
+/** One shared material per skin and tint (the static merge then draws a whole building's walls at once). */
+export const skin = (name: SkinName, tint = 0xffffff): THREE.MeshToonMaterial | null => {
+  const key = `${name}:${tint}`;
+  const hit = skinCache.get(key);
+  if (hit !== undefined) return hit;
+  const tex = SKINS[name].tex;
+  if (tex === null) return null;
+  const m = toonMap(tint, tex);
+  skinCache.set(key, m);
+  return m;
+};
+
+/** How far one repeat of skin `name` reaches, in metres. */
+export const skinMetres = (name: SkinName): number => SKINS[name].metres;
+
+const glassCache = new Map<string, THREE.MeshBasicMaterial>();
+/** A lit window's painted view (plain warm glass without it). */
+export const windowView = (kind: keyof typeof GLASS, fallback: number): THREE.MeshBasicMaterial => {
+  const hit = glassCache.get(kind);
+  if (hit !== undefined) return hit;
+  const tex = GLASS[kind];
+  const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+  glassCache.set(kind, m);
+  return m;
+};
 
 /** The painted mountain rock (ChatGPT, 2026-11-28), or null before it loads / without a browser. */
 export const rockTexture = (): THREE.Texture | null => TEX.rock;

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { mesh } from '@presentation/world/materials';
-import { SW, detail, sbox, type WallColors } from '@presentation/world/swedish-parts';
+import { mesh, outline } from '@presentation/world/materials';
+import { SW, detail, sbox, skinBox, type WallColors } from '@presentation/world/swedish-parts';
+import { faceUv } from '@presentation/world/face-uv';
+import { skin, skinMetres } from '@presentation/world/textures';
 
 /**
  * Roofs for the Swedish village buildings (concepts in `docs/concepts/`): a gabled roof of
@@ -28,11 +30,12 @@ export const gableRoof = (w: number, d: number, rise: number, c: WallColors, ove
   const len = Math.hypot(half, rise * (half / (d / 2)));
   const span = w + overhang * 2;
   for (const s of [-1, 1]) {
-    const slab = sbox(span, 0.14, len, c.roof, 0.025);
+    const { part: slab, painted } = skinBox(span, 0.14, len, 'metal', c.roof, c.roof, 0.025);
     slab.rotation.x = s * slope;
     const mid = len / 2;
     slab.position.set(0, rise - Math.sin(slope) * mid + 0.07, s * Math.cos(slope) * mid);
     g.add(slab);
+    if (painted) continue;
     for (let x = -span / 2 + 0.3; x < span / 2 - 0.1; x += 0.42) {
       const seam = detail(0.04, 0.05, len, c.seam);
       seam.rotation.x = s * slope;
@@ -72,10 +75,13 @@ export const hippedRoof = (w: number, d: number, rise: number, tile: number, til
     hw, 0, hd, hw, 0, -hd, r, y, 0,
     -hw, 0, -hd, -hw, 0, hd, -r, y, 0,
   ]);
-  const shell = mesh(geo, tile, { outline: 0.03 });
+  const tiles = skin('tiles');
+  const shell = tiles === null ? mesh(geo, tile, { outline: 0.03 }) : outline(new THREE.Mesh(faceUv(geo, skinMetres('tiles')), tiles), 0.03);
+  shell.castShadow = true;
+  shell.receiveShadow = true;
   g.add(shell);
   const slope = Math.atan2(rise, hd);
-  for (let k = 0.12; k < 0.95; k += 0.15) {
+  for (let k = 0.12; tiles === null && k < 0.95; k += 0.15) {
     const along = k * hd;
     const wAt = hw - (hw - r) * (along / hd) - 0.45;
     const yy = (along / hd) * rise;

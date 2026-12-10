@@ -10,7 +10,7 @@ import { gableRoof } from '@presentation/world/swedish-roof';
  * roof and a little cupola with a rooster vane, and a hay-drying rack (hässja) with straw bundles.
  */
 const F = { pole: 0xa39d92, poleDark: 0x8c8679, band: 0x7d6a4c, barn: 0xb8473a, batten: 0xa13e33, roof: 0x4f5b4c, seam: 0x404a3e, straw: 0xf2c75c, wood: 0x9c6a3e, rooster: 0x5a4636 } as const;
-const BARN: WallColors = { wall: F.barn, batten: F.batten, roof: F.roof, seam: F.seam };
+const BARN: WallColors = { wall: F.barn, batten: F.batten, roof: F.roof, seam: F.seam, skin: 'boards' };
 
 /** A gärdesgård from a to b: grey poles laid leaning along it between pairs of posts with bands. */
 export const poleFence = (a: THREE.Vector3, b: THREE.Vector3): THREE.Group => {

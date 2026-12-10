@@ -10,7 +10,7 @@ import { gableRoof } from '@presentation/world/swedish-roof';
  * boxes, small double doors, a clock and the name board. `station.ts` stands it behind the platform.
  */
 export const STATION_COLORS = { cream: 0xb5cba5, red: 0x8e3b2e } as const;
-const HOUSE: WallColors = { wall: 0xa9c29a, batten: 0x97b188, roof: STATION_COLORS.red, seam: 0x76302a };
+const HOUSE: WallColors = { wall: 0xa9c29a, batten: 0x97b188, roof: STATION_COLORS.red, seam: 0x76302a, skin: 'boards' };
 
 /** The name board's canvas (a train and the word, in the player's language). */
 const board = (name: string): THREE.Mesh => {

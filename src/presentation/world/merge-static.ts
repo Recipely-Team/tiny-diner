@@ -29,7 +29,8 @@ export const mergeStatic = (root: THREE.Object3D): { before: number; after: numb
   };
   const keyOf = (m: THREE.Material): string | null => {
     if (m instanceof THREE.MeshToonMaterial) return m.map === null && m.emissive.getHex() === 0 && !m.vertexColors ? 'toon:vc' : `toon:${m.uuid}`;
-    if (m instanceof THREE.MeshBasicMaterial) return `basic:${m.color.getHex()}:${m.side}`;
+    // A painted picture (a window's view) keeps its own material; plain colours share one per colour.
+    if (m instanceof THREE.MeshBasicMaterial) return m.map !== null ? `basic:${m.uuid}` : `basic:${m.color.getHex()}:${m.side}`;
     return null;
   };
 
@@ -55,7 +56,7 @@ export const mergeStatic = (root: THREE.Object3D): { before: number; after: numb
     const geo = new THREE.BufferGeometry();
     // Textured looks keep their UVs (every mesh in such a group has them).
     const names: string[] = ['position', 'normal'];
-    if (m instanceof THREE.MeshToonMaterial && m.map !== null) names.push('uv');
+    if ((m instanceof THREE.MeshToonMaterial || m instanceof THREE.MeshBasicMaterial) && m.map !== null) names.push('uv');
     if (m instanceof THREE.MeshToonMaterial && m.vertexColors) names.push('color');
     for (const name of names) {
       const a = o.geometry.getAttribute(name);

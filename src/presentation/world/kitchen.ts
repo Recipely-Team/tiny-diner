@@ -10,6 +10,7 @@ import { KITCHEN_COL, buildKitchenShell } from '@presentation/world/kitchen-shel
 import { buildKitchenDecor } from '@presentation/world/kitchen-decor';
 import { buildOven, buildPeel } from '@presentation/world/oven';
 import { buildPizzaDecor } from '@presentation/world/pizza-decor';
+import { buildPizzaRoom } from '@presentation/world/pizza-room';
 import { mergeStatic } from '@presentation/world/merge-static';
 import type { StationKind } from '@domain/kitchen/station-state';
 import type { Place } from '@domain/places';
@@ -112,6 +113,7 @@ export const buildKitchen = (): Kitchen => {
   const pizza = { group: new THREE.Group(), stations: [] as Station[] };
   buildKitchenShell(root, burger.group);
   buildPeel(pizza.group, 2.25, 1.55, -3.83);
+  buildPizzaRoom(pizza.group);
   // The dining room past the service counter: floor, tables (`dining.ts`).
   buildDining(root);
 

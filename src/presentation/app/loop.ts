@@ -11,6 +11,8 @@ import { guideStep, stationRings } from '@presentation/game/diner-hud';
 import { dressForPlace, titleChef } from '@presentation/app/chefs';
 import { follow, hideBlockingTrees, townView } from '@presentation/app/town-camera';
 import { updateFriends } from '@presentation/app/town-friends';
+import { addSeeThrough, updateSeeThrough } from '@presentation/app/see-through';
+import { addPaintedDetail } from '@presentation/world/painted-detail';
 import { tipsFill } from '@domain/tips';
 import { TEAM } from '@domain/kitchen/team-order';
 import { isTutorialDay } from '@domain/places';
@@ -37,6 +39,9 @@ const occluders: THREE.Object3D[] = [];
 kitchen.root.traverse((o) => {
   if (o.userData['occluder'] === true) occluders.push(o);
 });
+
+/** The camera mode of the last frame: entering the town patches materials added since (decor, garden beds). */
+let lastMode: 'yard' | 'room' | null = null;
 
 /** The frame loop: runs the day, sends co-op state, places every HUD bubble, renders. */
 const clock = new THREE.Clock();
@@ -161,6 +166,12 @@ export const frame = (): void => {
   }
   // The kitchen camera shows every tree (the town camera hides the ones in its way).
   if (cam.mode === 'room') for (const o of occluders) o.visible = true;
+  if (cam.mode !== lastMode) {
+    addPaintedDetail(scene);
+    if (cam.mode === 'yard') addSeeThrough(scene);
+  }
+  lastMode = cam.mode;
+  updateSeeThrough(camera.position, titleChef.root.position, S.world && cam.mode === 'yard');
   // A paused day shows a card over a still scene: draw it once, then stop drawing until it resumes.
   if (!S.paused || view.needsRender) {
     renderer.render(scene, camera);

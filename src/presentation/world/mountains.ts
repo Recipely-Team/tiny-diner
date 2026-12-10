@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAIL_LINE, ROAD_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
+import { POOL, RAIL_LINE, ROAD_LINE, STREAM_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
 import { RIVER_LINE, distTo } from '@presentation/world/valley';
 import { FAR_PINE, FAR_ROUND, leafMaterial } from '@presentation/world/trees';
 
@@ -102,6 +102,8 @@ export const mountainAt = (x: number, z: number): number => {
   // Passes where the road, the river and the railway run out of the valley.
   const pass = Math.min(distTo(ROAD_LINE, x, z), distTo(RIVER_LINE, x, z), distTo(RAIL_LINE, x, z));
   h *= ramp(5, 22, pass);
+  // The stream from the waterfall's pool cuts a narrower gorge down the foothills.
+  h *= ramp(3.5, 14, Math.min(distTo(STREAM_LINE, x, z), Math.hypot((x - POOL.x) / 1.4, (z - POOL.z) / 1.4) - POOL.rx * 0.6));
   return h;
 };
 
@@ -125,7 +127,7 @@ const slopeForest = (): THREE.Group => {
     const h = mountainAt(x, z);
     if (h > 22 || fbm(x / 14 + 5, z / 14) < 0.5) continue;
     // Never on the road or in the river where they run out of the valley.
-    if (distTo(ROAD_LINE, x, z) < 4.5 || distTo(RIVER_LINE, x, z) < 5 || distTo(RAIL_LINE, x, z) < 4.5 || inLake(x, z, 2) || nearFalls(x, z, 2)) continue;
+    if (distTo(ROAD_LINE, x, z) < 4.5 || distTo(RIVER_LINE, x, z) < 5 || distTo(RAIL_LINE, x, z) < 4.5 || distTo(STREAM_LINE, x, z) < 4 || inLake(x, z, 2) || nearFalls(x, z, 2)) continue;
     const steep = Math.abs(mountainAt(x + 1, z) - h) + Math.abs(mountainAt(x, z + 1) - h);
     if (steep > 1.3) continue;
     const s = 1.4 + hash(n, 3) * 1.4;

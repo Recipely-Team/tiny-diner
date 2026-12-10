@@ -74,11 +74,34 @@ export const nearFalls = (x: number, z: number, margin = 0): boolean => {
   return Math.abs(da) < FALLS.half + 0.06 && r > FALLS.r - 16 - margin && r < FALLS.r + 9 + margin;
 };
 
+/**
+ * The waterfall's water (owner 2026-12-10: "waterfall should go in a lake and there can be river,
+ * because where all that water goes is unknown"): a plunge pool at the foot of the fall, and a
+ * stream that runs from it down the foothills into the alpine lake (which feeds the river).
+ */
+export const POOL = { x: -24.4, z: -69.5, rx: 6.5, rz: 4.2 } as const;
+export const STREAM_LINE: readonly (readonly [number, number])[] = [
+  [-24.4, -69.5], [-22.5, -61], [-24.5, -52], [-21.5, -43], [-23, -33], [-19.8, -25], [-19.2, -17.5], [-19, -14],
+];
+
 /** The alpine lake the river opens into, north-west of the town (`alpine.ts`): an ellipse. */
 export const LAKE = { x: -19, z: -12.8, rx: 8, rz: 4.6 } as const;
 
-/** Whether (x, z) is in the lake, or within `margin` of its shore. */
-export const inLake = (x: number, z: number, margin = 0): boolean => Math.hypot((x - LAKE.x) / (LAKE.rx * 1.23 + margin), (z - LAKE.z) / (LAKE.rz * 1.23 + margin)) < 1;
+/** Whether (x, z) is in the lake (or the waterfall's pool and stream), or within `margin` of its shore. */
+export const inLake = (x: number, z: number, margin = 0): boolean =>
+  Math.hypot((x - LAKE.x) / (LAKE.rx * 1.23 + margin), (z - LAKE.z) / (LAKE.rz * 1.23 + margin)) < 1 || inStream(x, z, margin);
+
+/** Whether (x, z) is in the waterfall's pool or its stream, or within `margin` of their banks. */
+export const inStream = (x: number, z: number, margin = 0): boolean => {
+  if (Math.hypot((x - POOL.x) / (POOL.rx * 1.2 + margin), (z - POOL.z) / (POOL.rz * 1.2 + margin)) < 1) return true;
+  for (let i = 1; i < STREAM_LINE.length; i++) {
+    const [ax, az] = STREAM_LINE[i - 1] as readonly [number, number];
+    const [bx, bz] = STREAM_LINE[i] as readonly [number, number];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    if (Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t)) < 1.8 + margin) return true;
+  }
+  return false;
+};
 
 /** The windmill on the south meadow, its sails turned toward the town (`landmarks.ts`). */
 export const MILL = { x: 9, z: 17, faces: -2.46, r: 1.75 } as const;

@@ -4,6 +4,8 @@ import { DINER } from '@presentation/world/town-layout';
 import { SW, brickChimney, cornerBoard, doubleDoor, drainpipe, flowerBox, paneWindow, plankWall, sbox, wallLantern, type WallColors } from '@presentation/world/swedish-parts';
 import { hippedRoof } from '@presentation/world/swedish-roof';
 import { stripedAwning } from '@presentation/world/pizza-parts';
+import { faceUv } from '@presentation/world/face-uv';
+import { windowView } from '@presentation/world/textures';
 
 /**
  * The burger place's building (owner 2026-12-10: "Swedish historical … cute", "a real restaurant";
@@ -32,7 +34,7 @@ export const BURGER_H = 3.0;
 const RISE = 1.9;
 /** The top of the roof's ridge, where the round sign's frame stands. */
 export const RIDGE_TOP = BURGER_H + RISE + 0.16;
-const COLORS: WallColors = { wall: BG.wall, batten: BG.batten, roof: BG.tile, seam: BG.tileDark };
+const COLORS: WallColors = { wall: BG.wall, batten: BG.batten, roof: BG.tile, seam: BG.tileDark, skin: 'siding' };
 const DOOR_W = 1.6;
 const BAY = { x: DINER.x0 + 1.1, z: DINER.z1 - 1.1, r: 1.3 } as const;
 
@@ -46,7 +48,7 @@ const wallAt = (g: THREE.Group, w: number, x: number, z: number, rot: number): v
 /** A curved band of the bay: an arc of a cylinder around its corner. */
 const arc = (r: number, h: number, color: number, glass = false): THREE.Mesh => {
   const geo = new THREE.CylinderGeometry(r, r, h, 28, 1, !glass, -Math.PI / 2 - 0.35, Math.PI / 2 + 0.7);
-  if (glass) return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: BG.glassBlue, side: THREE.DoubleSide }));
+  if (glass) return new THREE.Mesh(faceUv(geo, 2.4), windowView('diner', BG.glassBlue));
   return mesh(geo, color, { outline: 0.015 });
 };
 
@@ -116,7 +118,7 @@ const front = (g: THREE.Group, porchProp: THREE.Group, name: THREE.Mesh): void =
   const n = 3;
   const ww = (to - from - 0.35 * (n - 1)) / n;
   for (let i = 0; i < n; i++) {
-    const win = paneWindow(ww, 1.6, 3, 2, false);
+    const win = paneWindow(ww, 1.6, 3, 2, false, 'diner');
     win.position.set(from + ww / 2 + i * (ww + 0.35), 0.85, z1);
     g.add(win);
   }

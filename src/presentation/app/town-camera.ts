@@ -39,43 +39,53 @@ const BUILDINGS = [
   // The whole inn with its bread oven at the back and the porch at the door (the camera once stood inside its walls).
   { x0: PIZZA.x0 - 0.7, x1: PIZZA.x1 + 0.7, z0: PIZZA.z0 - 2.0, z1: PIZZA.z1 + 1.6, h: 7.0 },
   { x0: FARM.barn.x - 1.5, x1: FARM.barn.x + 1.5, z0: FARM.barn.z - 1.7, z1: FARM.barn.z + 1.7, h: 4.6 },
-  { x0: SHOPS.x0 - 0.8, x1: SHOPS.x1 + 0.3, z0: SHOPS.z0 - 0.2, z1: SHOPS.z1 + 0.2, h: 4.8 },
+  { x0: SHOPS.x0 - 0.8, x1: SHOPS.x1 + 0.3, z0: SHOPS.z0 - 0.2, z1: SHOPS.z1 + 0.2, h: 6.4 },
 ] as const;
 export const inside = (x: number, y: number, z: number): boolean => BUILDINGS.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.h);
 
-/**
- * How far back the camera can stand without a building between it and the chef (owner 2026-11-28:
- * turning the view put the camera inside the burger place's roof): it steps in along the line of
- * sight until the way is clear.
- */
-const blocked = (t: THREE.Vector3, back: THREE.Vector3, d: number, top: number): boolean => {
-  for (let k = 0.05; k <= 1; k += 0.05) {
-    const y = t.y + 1 + (top - t.y - 1) * k;
-    if (inside(t.x + back.x * d * k, y, t.z + back.z * d * k)) return true;
-  }
-  return false;
-};
+/** Room kept round the lens (the near plane must not reach into a wall or a roof). */
+const LENS = 0.6;
+const lensInside = (x: number, y: number, z: number): boolean =>
+  inside(x, y, z) || inside(x + LENS, y, z) || inside(x - LENS, y, z) || inside(x, y, z + LENS) || inside(x, y, z - LENS);
 
 /**
- * Where the camera can stand without a building between it and the chef (owner 2026-11-28: turning
- * the view put the camera inside the burger place's roof): first it rises over the roof and looks
- * down; only if that is still blocked does it step in along the line of sight.
+ * Where the camera can stand (2026-12-10 rework, after how third-person games do it: GTA's and
+ * Unreal's spring arm pulls in only when the CAMERA would be inside something, and what stands in
+ * the line of sight is dithered away — `see-through.ts` — instead of jumping the camera over it).
+ * Inside a building's box, it first rises over the roof, then steps in toward the chef.
  */
 const clearView = (t: THREE.Vector3, back: THREE.Vector3, want: number): { d: number; y: number } => {
   const y = t.y + want * state.rise;
-  if (!blocked(t, back, want, y)) return { d: want, y };
-  // Behind a building: first come closer at the same angle (a roof filling the screen hides the chef).
-  for (let d = want - 0.5; d >= 4; d -= 0.5) if (!blocked(t, back, d, t.y + d * state.rise)) return { d, y: t.y + d * state.rise };
-  for (const lift of [1.3, 1.6]) if (!blocked(t, back, want, y * lift)) return { d: want, y: y * lift };
-  for (let d = want; d > 2.4; d -= 0.4) if (!blocked(t, back, d, y * 1.3)) return { d, y: y * 1.3 };
-  return { d: 2.4, y: y * 1.3 };
+  const free = (d: number, h: number): boolean => !lensInside(t.x + back.x * d, h, t.z + back.z * d);
+  if (free(want, y)) return { d: want, y };
+  for (const lift of [1.25, 1.5]) if (free(want, y * lift)) return { d: want, y: y * lift };
+  for (let d = want - 0.5; d >= 3; d -= 0.5) if (free(d, t.y + d * state.rise)) return { d, y: t.y + d * state.rise };
+  return { d: 3, y: t.y + 3 * state.rise * 1.5 };
 };
 
-const place = (): void => {
+/** The arm's eased length and height (NaN until the first placement). */
+const arm = { d: Number.NaN, y: Number.NaN };
+/** Spring-arm speeds: pulling in is quick, letting out is slow (a wall in the way snaps it in at once). */
+const EASE = { in: 12, out: 2.2 } as const;
+
+const place = (dt: number): void => {
   const t = state.target;
   const back = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
   const v = clearView(t, back, state.dist * reach);
-  townCamera.position.set(t.x + back.x * v.d, v.y, t.z + back.z * v.d);
+  if (Number.isNaN(arm.d) || dt <= 0) {
+    arm.d = v.d;
+    arm.y = v.y;
+  } else {
+    const k = (want: number, now: number, closer: boolean): number => (want - now) * (1 - Math.exp(-dt * (closer ? EASE.in : EASE.out)));
+    arm.d += k(v.d, arm.d, v.d < arm.d);
+    arm.y += k(v.y, arm.y, v.y > arm.y);
+    // Never inside a wall, not even for a frame: on contact the arm snaps in (and only eases back out).
+    if (lensInside(t.x + back.x * arm.d, arm.y, t.z + back.z * arm.d)) {
+      arm.d = v.d;
+      arm.y = v.y;
+    }
+  }
+  townCamera.position.set(t.x + back.x * arm.d, arm.y, t.z + back.z * arm.d);
   // Looking down: at the chef, a little ahead. Tilted low: further ahead and higher, so the
   // horizon, the mountains and the sky come into view.
   const low = 1 - (state.rise - TILT.low) / (TILT.high - TILT.low);
@@ -101,33 +111,33 @@ export const follow = (p: THREE.Vector3, dt: number, facing?: number, walking = 
     const diff = Math.atan2(Math.sin(want - state.yaw), Math.cos(want - state.yaw));
     state.yaw += diff * Math.min(1, dt * 1.6);
   }
-  place();
+  place(dt);
 };
 
 /** Jumps straight to the chef (the town opens). */
 export const snap = (p: THREE.Vector3): void => {
   state.target.set(p.x, 0, p.z);
-  place();
+  place(0);
 };
 
 /** Turns the view round the chef by a drag of `dx` pixels. */
 export const turn = (dx: number): void => {
   turnedAt = performance.now();
   state.yaw -= dx * 0.006;
-  place();
+  place(1 / 60);
 };
 
 /** Tilts the view by a vertical drag of `dy` pixels (down: toward the horizon). */
 export const tilt = (dy: number): void => {
   turnedAt = performance.now();
   state.rise = Math.min(TILT.high, Math.max(TILT.low, state.rise - dy * 0.004));
-  place();
+  place(1 / 60);
 };
 
 /** Moves the camera nearer (negative) or further (positive). */
 export const zoom = (amount: number): void => {
   state.dist = Math.min(DIST.max, Math.max(DIST.min, state.dist * (1 + amount)));
-  place();
+  place(1 / 60);
 };
 
 /** The view's current turn (tests read it). */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
-import { FOOTBRIDGE, ROAD_LINE } from '@presentation/world/town-layout';
+import { FOOTBRIDGE, POOL, ROAD_LINE, STREAM_LINE } from '@presentation/world/town-layout';
 import { painted } from '@presentation/world/textures';
 import { RIVER_LINE } from '@presentation/world/valley';
 import { buildForest } from '@presentation/world/forest';
@@ -162,6 +162,17 @@ export const buildLandscape = (): THREE.Group => {
   // The river: sandy banks, deep and light water, a waterfall down the mountain behind the town.
   // Drawn over the road: where the road meets the river it stops at the banks and the bridge carries it.
   root.add(ribbon(RIVER_LINE, 4.0, -0.112, C.bank, 500), ribbon(RIVER_LINE, 3.0, -0.108, C.waterDeep, 500), ribbon(RIVER_LINE, 1.6, -0.104, C.water, 500));
+  // The waterfall's plunge pool and the stream down the foothills into the alpine lake (2026-12-10).
+  // Above y 0: the foothills are carved down to 0 along it (`mountainAt`), the valley floor sits lower.
+  root.add(ribbon(STREAM_LINE, 3.0, 0.04, C.bank, 220), ribbon(STREAM_LINE, 2.2, 0.05, C.waterDeep, 220), ribbon(STREAM_LINE, 1.1, 0.06, C.water, 220));
+  for (const [grow, y, color] of [[1.25, 0.04, C.bank], [1.0, 0.05, C.waterDeep], [0.7, 0.06, C.water]] as const) {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40), toon(color));
+    disc.rotation.x = -Math.PI / 2;
+    disc.scale.set(POOL.rx * grow, POOL.rz * grow, 1);
+    disc.position.set(POOL.x, y, POOL.z);
+    disc.receiveShadow = true;
+    root.add(disc);
+  }
   // The road runs on out of town both ways (the town's own stretch is drawn by town.ts).
   // No road in the water: the bridges carry it over (`curves.ts` finds where, on the drawn curves).
   const wet = (x: number, z: number): boolean => riverDist(x, z) < ROAD_WET;

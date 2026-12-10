@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { toon } from '@presentation/world/materials';
+import { faceUv } from '@presentation/world/face-uv';
+import { skin, skinMetres, windowView, type SkinName } from '@presentation/world/textures';
 
 /**
  * A Swiss chalet like the ones in ChatGPT's alpine redraw (owner 2026-11-28: "houses should look
@@ -33,9 +35,24 @@ const plain = (geo: THREE.BufferGeometry, color: number): THREE.Mesh => {
 };
 const box = (w: number, h: number, d: number, color: number, _ink: number | false = false): THREE.Mesh => plain(new THREE.BoxGeometry(w, h, d), color);
 
+/**
+ * A part painted with skin `name` (2026-12-10, owner: "these houses can look better too"): stone
+ * plinth and corners, logs and a shingled roof from the oak boards tinted dark; plain colour without it.
+ */
+const painted = (geo: THREE.BufferGeometry, name: SkinName, tint: number, color: number): THREE.Mesh => {
+  const mat = skin(name, tint);
+  if (mat === null) return plain(geo, color);
+  const m = new THREE.Mesh(faceUv(geo, skinMetres(name) * 0.7), mat);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+};
+const LOG_TINT = 0x9a6a4a;
+const ROOF_TINT = 0x6e5040;
+
 /** A shuttered window on a wall facing +z (local), centre at (x, y). */
 const windowAt = (g: THREE.Group, x: number, y: number, z: number, w = 0.42, h = 0.48): void => {
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: C.glass }));
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), windowView('inn', C.glass));
   glass.position.set(x, y, z + 0.005);
   const frame = box(w + 0.08, 0.05, 0.05, 0xffffff, false);
   frame.position.set(x, y - h / 2 - 0.02, z + 0.03);
@@ -54,23 +71,23 @@ export const chalet = (s: number): THREE.Group => {
   const G = 1.05;
   const U = 1.15;
   // Ground floor: white plaster on a stone plinth, grey corner stones.
-  const plinth = box(W + 0.06, 0.22, D + 0.06, C.stone);
-  plinth.position.y = 0.11;
+  const plinth = painted(new THREE.BoxGeometry(W + 0.06, 0.32, D + 0.06), 'stone', 0xffffff, C.stone);
+  plinth.position.y = 0.16;
   const ground = box(W, G, D, C.plaster, 0.02);
   ground.position.y = G / 2;
   g.add(plinth, ground);
   for (const [x, z] of [[-W / 2, -D / 2], [W / 2, -D / 2], [-W / 2, D / 2], [W / 2, D / 2]] as const) {
     for (let k = 0; k < 3; k++) {
-      const q = box(0.2, 0.18, 0.2, C.stone, false);
+      const q = painted(new THREE.BoxGeometry(0.22, 0.2, 0.22), 'stone', 0xffffff, C.stone);
       q.position.set(x, 0.32 + k * 0.3, z);
       g.add(q);
     }
   }
   // Upper floor: dark logs, the courses showing as darker lines.
-  const upper = box(W, U, D, C.log, 0.02);
+  const upper = painted(new THREE.BoxGeometry(W, U, D), 'oak', LOG_TINT, C.log);
   upper.position.y = G + U / 2;
   g.add(upper);
-  for (let k = 1; k < 6; k++) {
+  for (let k = 1; skin('oak') === null && k < 6; k++) {
     for (const z of [D / 2 + 0.006, -D / 2 - 0.006]) {
       const line = box(W, 0.025, 0.01, C.logDark, false);
       line.position.set(0, G + k * (U / 6), z);
@@ -83,7 +100,7 @@ export const chalet = (s: number): THREE.Group => {
   const eave = G + U - rise * (1 - W / 2 / half);
   const angle = Math.atan2(rise, half);
   for (const side of [-1, 1]) {
-    const slab = box(Math.hypot(half, rise) + 0.1, 0.14, D + 1.1, C.roof, 0.02);
+    const slab = painted(new THREE.BoxGeometry(Math.hypot(half, rise) + 0.1, 0.14, D + 1.1), 'boards', ROOF_TINT, C.roof);
     slab.position.set((side * half) / 2, eave + rise / 2 + 0.06, 0);
     slab.rotation.z = -side * angle;
     const edge = box(Math.hypot(half, rise) + 0.1, 0.06, 0.08, C.roofEdge, false);
@@ -99,10 +116,10 @@ export const chalet = (s: number): THREE.Group => {
   }
   // The gable: a three-sided prism (merges with the rest, unlike an extruded shape).
   const gh = rise * (W / 2) / half;
-  const gableMesh = plain(new THREE.CylinderGeometry(1, 1, D, 3, 1).rotateX(-Math.PI / 2).translate(0, 0.5, 0).scale(W / 2 / 0.866, gh / 1.5, 1), C.log);
+  const gableMesh = painted(new THREE.CylinderGeometry(1, 1, D, 3, 1).rotateX(-Math.PI / 2).translate(0, 0.5, 0).scale(W / 2 / 0.866, gh / 1.5, 1), 'oak', LOG_TINT, C.log);
   gableMesh.position.y = G + U;
   g.add(gableMesh);
-  const chimney = box(0.32, 0.8, 0.32, C.stone, 0.015);
+  const chimney = painted(new THREE.BoxGeometry(0.32, 0.8, 0.32), 'stone', 0xffffff, C.stone);
   chimney.position.set(-0.7, G + U + 0.5, -0.4);
   g.add(chimney);
   // Windows: three on the ground floor, three on the upper floor, one in the gable.
