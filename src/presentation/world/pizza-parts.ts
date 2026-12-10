@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
-import { SW, detail, sbox } from '@presentation/world/swedish-parts';
+import { SW, detail, sbox, skinBox } from '@presentation/world/swedish-parts';
 
 /**
  * The pizza inn's own pieces (concept `docs/concepts/pizza.jpg`): the carved oval sign with a
@@ -78,7 +78,7 @@ export const hangingSign = (h: number): THREE.Group => {
 /** The brick bread oven against the back wall: a dome on a square base, its mouth glowing, a tall flue. */
 export const breadOven = (flue: number): THREE.Group => {
   const g = new THREE.Group();
-  const base = sbox(2.0, 0.9, 1.6, SW.brick, 0.02);
+  const { part: base } = skinBox(2.0, 0.9, 1.6, 'brick', 0xffffff, SW.brick, 0.02);
   base.position.y = 0.45;
   const dome = mesh(new THREE.SphereGeometry(0.95, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), SW.brick, { outline: 0.02 });
   dome.scale.set(1, 0.85, 0.8);
@@ -90,7 +90,7 @@ export const breadOven = (flue: number): THREE.Group => {
   mouth.position.set(0, 0.98, 0.75);
   const fire = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffa040 }));
   fire.position.set(0, 1.0, 0.81);
-  const stack = sbox(0.6, flue, 0.6, SW.brick, 0.02);
+  const { part: stack } = skinBox(0.6, flue, 0.6, 'brick', 0xffffff, SW.brick, 0.02);
   stack.position.set(0, 0.9 + flue / 2, -0.35);
   const cap = sbox(0.76, 0.16, 0.76, SW.brickDark, 0.015);
   cap.position.set(0, 0.9 + flue + 0.08, -0.35);

@@ -131,7 +131,7 @@ export const DECOR: readonly DecorItem[] = [
     build: () => {
       const g = new THREE.Group();
       // Each pot with its flowers is its own group (the overlap test checks them one by one).
-      for (const x of [-4.4, 2.8]) {
+      for (const x of [-0.34, 2.8]) {
         const one = new THREE.Group();
         const p = pot(0.24, 0.36, 0xe07a4f);
         p.position.set(x, 0, 4.6);

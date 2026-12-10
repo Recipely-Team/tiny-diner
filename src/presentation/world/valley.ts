@@ -1,5 +1,6 @@
 import { NavGrid, circle } from '@domain/town/nav';
-import { CAVE, DINER, LANE, ORCHARD, SHOPS, onCottage, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STATION_PATH, stationLocal, stationWorld } from '@presentation/world/town-layout';
+import { CAVE, DINER, ORCHARD, SHOPS, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STATION_PATH, stationLocal, stationWorld } from '@presentation/world/town-layout';
+import { LANE, onCottage } from '@presentation/world/village-plan';
 import { OBSTACLES } from '@presentation/world/town-obstacles';
 
 /**

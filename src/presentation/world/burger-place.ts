@@ -141,9 +141,11 @@ export const buildBurgerPlace = (): BurgerPlace => {
   porch.userData['prop'] = 'porch';
   const awning = new THREE.Group();
   awning.userData['prop'] = 'awning';
-  outside.add(building, porch, awning);
+  const bayG = new THREE.Group();
+  bayG.userData['prop'] = 'bay';
+  outside.add(building, porch, awning, bayG);
   const board = nameBoard(1.9, 0.36);
-  buildBurgerBuilding(building, porch, awning, board.mesh);
+  buildBurgerBuilding(building, porch, awning, bayG, board.mesh);
   outside.add(roofSign(cx, (DINER.z0 + z1) / 2));
   // The burger on a pole at the terrace's west corner (its own prop: the overlap test sees it alone).
   const poleG = new THREE.Group();
@@ -169,10 +171,13 @@ export const buildBurgerPlace = (): BurgerPlace => {
       terrace.add(tl);
     }
   }
-  const hd = hydrangeaBox(DINER.doorX - 1.85 - (x0 + 1.0));
-  hd.position.set((x0 + 1.0 + DINER.doorX - 1.85) / 2, 0, tz1 - 0.18);
-  hd.userData['prop'] = 'planter';
-  extras.add(hd);
+  // Short hydrangea boxes along the street edge, gaps in front of the café sets (as in the concept).
+  for (const [x, w] of DINER.planters) {
+    const hd = hydrangeaBox(w);
+    hd.position.set(x, 0, tz1 - 0.18);
+    hd.userData['prop'] = 'planter';
+    extras.add(hd);
+  }
   const mat = box(1.3, 0.02, 0.7, C.mat, false);
   mat.position.set(DINER.doorX, -0.03, z1 + 0.45);
   terrace.add(mat);

@@ -37,7 +37,17 @@ const RISE = 1.35;
 export const RIDGE_TOP = BURGER_H + RISE + 0.16;
 const COLORS: WallColors = { wall: BG.wall, batten: BG.batten, roof: BG.tile, seam: BG.tileDark, skin: 'siding' };
 const DOOR_W = 1.6;
-const BAY = { x: DINER.x0 + 1.1, z: DINER.z1 - 1.1, r: 1.3 } as const;
+/**
+ * The rounded corner bay: a big quarter-plus drum on the front-left corner (ChatGPT review
+ * 2026-12-10: "add the concept's rounded corner bay"). Its arc runs from the west wall round to the
+ * front wall, ending on both, so no gap shows; it stands 0.4 out west and 0.85 out front.
+ */
+const BAY = { x: DINER.x0 + 1.2, z: DINER.z1 - 0.75, r: 1.6 } as const;
+/** Arc angles (CylinderGeometry: x = r·sin θ, z = r·cos θ): from the west wall to the front wall. */
+const BAY_A0 = -Math.PI + Math.asin((BAY.x - DINER.x0) / BAY.r);
+const BAY_A1 = Math.acos((DINER.z1 - BAY.z) / BAY.r);
+/** Where the bay meets the front wall. */
+const BAY_FRONT_X = BAY.x + BAY.r * Math.sin(BAY_A1);
 
 const wallAt = (g: THREE.Group, w: number, x: number, z: number, rot: number): void => {
   const wall = plankWall(w, BURGER_H, COLORS);
@@ -48,7 +58,7 @@ const wallAt = (g: THREE.Group, w: number, x: number, z: number, rot: number): v
 
 /** A curved band of the bay: an arc of a cylinder around its corner. */
 const arc = (r: number, h: number, color: number, glass = false): THREE.Mesh => {
-  const geo = new THREE.CylinderGeometry(r, r, h, 28, 1, !glass, -Math.PI / 2 - 0.35, Math.PI / 2 + 0.7);
+  const geo = new THREE.CylinderGeometry(r, r, h, 36, 1, !glass, BAY_A0, BAY_A1 - BAY_A0);
   if (glass) return new THREE.Mesh(faceUv(geo, 2.4), windowView('diner', BG.glassBlue));
   return mesh(geo, color, { outline: 0.015 });
 };
@@ -64,11 +74,20 @@ const bay = (g: THREE.Group): void => {
   glass.position.y = 0.75 + 0.875;
   const head = arc(BAY.r + 0.03, 0.35, SW.trim);
   head.position.y = 2.68;
-  const cap = arc(BAY.r + 0.12, 0.16, BG.tile);
-  cap.position.y = 2.94;
-  b.add(sill, plinth, glass, head, cap);
-  for (let i = 0; i <= 6; i++) {
-    const a = -Math.PI / 2 - 0.35 + (i / 6) * (Math.PI / 2 + 0.7);
+  // Its own flat cream roof at the eaves, with downlights under the rim (as in the concept).
+  const cap = mesh(new THREE.CylinderGeometry(BAY.r + 0.22, BAY.r + 0.22, 0.2, 40, 1, false, BAY_A0, BAY_A1 - BAY_A0), SW.trim, { outline: 0.016 });
+  cap.position.y = 2.96;
+  const rim = arc(BAY.r + 0.23, 0.08, BG.red);
+  rim.position.y = 3.02;
+  b.add(sill, plinth, glass, head, cap, rim);
+  for (let i = 1; i < 5; i++) {
+    const a = BAY_A0 + (i / 5) * (BAY_A1 - BAY_A0);
+    const light = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 10), new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
+    light.position.set(Math.sin(a) * (BAY.r + 0.1), 2.85, Math.cos(a) * (BAY.r + 0.1));
+    b.add(light);
+  }
+  for (let i = 0; i <= 7; i++) {
+    const a = BAY_A0 + (i / 7) * (BAY_A1 - BAY_A0);
     const m = sbox(0.07, 1.8, 0.07, SW.trim, false);
     m.position.set(Math.sin(a) * BAY.r, 1.62, Math.cos(a) * BAY.r);
     b.add(m);
@@ -78,7 +97,7 @@ const bay = (g: THREE.Group): void => {
 };
 
 /** The walls, corner boards, the hipped roof and its chimney. */
-const shell = (g: THREE.Group): void => {
+const shell = (g: THREE.Group, bayG: THREE.Group): void => {
   const { x0, x1, z0, z1, doorX } = DINER;
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
@@ -108,13 +127,13 @@ const shell = (g: THREE.Group): void => {
   const chimney = brickChimney(1.3);
   chimney.position.set(x0 + 2.6, BURGER_H + RISE * 0.55, cz - 1.9);
   g.add(chimney);
-  bay(g);
+  bay(bayG);
 };
 
 /** The front: lit windows between the bay and the porch, the glass porch with the doors, lanterns. */
 const front = (g: THREE.Group, porchProp: THREE.Group, name: THREE.Mesh): void => {
   const { z1, doorX } = DINER;
-  const from = BAY.x + BAY.r + 0.4;
+  const from = BAY_FRONT_X + 0.4;
   const to = doorX - 1.45;
   const n = 3;
   const ww = (to - from - 0.35 * (n - 1)) / n;
@@ -124,14 +143,15 @@ const front = (g: THREE.Group, porchProp: THREE.Group, name: THREE.Mesh): void =
     g.add(win);
   }
   const porch = new THREE.Group();
-  const depth = 0.45;
+  // A real glass vestibule in front of the doors (ChatGPT review: "the prominent glazed entrance").
+  const depth = 0.8;
   const roof = sbox(2.1, 0.22, depth + 0.15, SW.trim, 0.018);
   roof.position.set(0, 2.82, (depth + 0.15) / 2);
   porch.add(roof);
   for (const s of [-1, 1]) {
     const post = sbox(0.14, 2.72, 0.14, SW.trim, 0.012);
     post.position.set(s * 0.95, 1.36, depth);
-    const side = new THREE.Mesh(new THREE.PlaneGeometry(depth - 0.1, 2.3), new THREE.MeshBasicMaterial({ color: BG.glassBlue, side: THREE.DoubleSide }));
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(depth - 0.1, 2.3), windowView('diner', BG.glassBlue));
     side.rotation.y = Math.PI / 2;
     side.position.set(s * 0.95, 1.3, depth / 2);
     porch.add(post, side);
@@ -141,7 +161,7 @@ const front = (g: THREE.Group, porchProp: THREE.Group, name: THREE.Mesh): void =
       porch.add(light);
     }
   }
-  const door = doubleDoor();
+  const door = doubleDoor(true);
   door.position.z = depth - 0.05;
   porch.add(door);
   name.position.set(0, 2.82, depth + 0.085);
@@ -246,9 +266,9 @@ const sidesAndBack = (g: THREE.Group): void => {
   g.add(fb);
 };
 
-/** Builds the bar into `building`, the glass porch into `porch`, the hatch awning into `awning`; `name` is the porch's name board. */
-export const buildBurgerBuilding = (building: THREE.Group, porch: THREE.Group, awning: THREE.Group, name: THREE.Mesh): void => {
-  shell(building);
+/** Builds the bar into `building`, the glass porch into `porch`, the hatch awning into `awning`, the corner bay into `bayG`; `name` is the porch's name board. */
+export const buildBurgerBuilding = (building: THREE.Group, porch: THREE.Group, awning: THREE.Group, bayG: THREE.Group, name: THREE.Mesh): void => {
+  shell(building, bayG);
   front(building, porch, name);
   hatch(building, awning);
   sidesAndBack(building);

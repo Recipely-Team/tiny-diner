@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
 import { chalet } from '@presentation/world/chalet';
 import { mountainAt } from '@presentation/world/mountains';
-import { DINER, FARM, LAKE, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, LANE, onCottage, inLake, nearFalls } from '@presentation/world/town-layout';
+import { DINER, FARM, LAKE, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
+import { LANE, onCottage } from '@presentation/world/village-plan';
 import { RIVER_LINE, distTo, edgeOf } from '@presentation/world/valley';
 
 /**

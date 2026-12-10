@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { COTTAGES, LANE, roadZ } from '@presentation/world/town-layout';
+import { roadZ } from '@presentation/world/town-layout';
+import { COTTAGES, LANE } from '@presentation/world/village-plan';
 import { SW, brickChimney, cornerBoard, flowerBox, paneWindow, plankWall, sbox, wallLantern, type WallColors } from '@presentation/world/swedish-parts';
 import { gableRoof } from '@presentation/world/swedish-roof';
 import { ribbon } from '@presentation/world/landscape';

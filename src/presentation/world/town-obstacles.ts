@@ -1,5 +1,6 @@
 import { circle, rect, type Shape } from '@domain/town/nav';
-import { BENCHES, COTTAGES, cottageBox, DINER, FARM, ORCHARD, ORCHARD_TREES, PIZZA, SHOPS, SQUARE, TREES, bedAt } from '@presentation/world/town-layout';
+import { BENCHES, DINER, FARM, ORCHARD, ORCHARD_TREES, PIZZA, SHOPS, SQUARE, TREES, bedAt } from '@presentation/world/town-layout';
+import { COTTAGES, cottageBox } from '@presentation/world/village-plan';
 
 /**
  * Everything the chef walks round in town, derived from the town plan (`town-layout.ts`): moving a
@@ -22,7 +23,7 @@ export const OBSTACLES: readonly Shape[] = (() => {
     }),
     ...DINER.cafe.map((c) => rect(c.x - 0.75, c.x + 0.75, c.z - 0.3, c.z + 0.3)),
     // Planters along the terrace's street edge, open in front of the door.
-    rect(DINER.x0 + 1.0, DINER.doorX - 1.3, DINER.terraceZ1 - 0.25, DINER.terraceZ1),
+    ...DINER.planters.map(([x, w]) => rect(x - w / 2, x + w / 2, DINER.terraceZ1 - 0.4, DINER.terraceZ1)),
     rect(PIZZA.body.x0, PIZZA.body.x1, PIZZA.body.z0, PIZZA.body.z1),
     circle(PIZZA.board.x, PIZZA.board.z, 0.3),
     // The farm's fence, with the gate open.

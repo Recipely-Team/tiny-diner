@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from '@presentation/world/materials';
-import { DINER, FARM, FOOTBRIDGE, PIZZA, ROAD_LINE, SQUARE, inLake, nearFalls, LANE, onCottage } from '@presentation/world/town-layout';
+import { DINER, FARM, FOOTBRIDGE, PIZZA, ROAD_LINE, SQUARE, inLake, nearFalls } from '@presentation/world/town-layout';
+import { LANE, onCottage } from '@presentation/world/village-plan';
 import { RIVER_LINE, distTo, edgeOf } from '@presentation/world/valley';
 import { riverDist } from '@presentation/world/curves';
 

@@ -152,7 +152,7 @@ export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = t
 };
 
 /** White double doors with glass panes, a frame and a pair of handles; 1.5 wide, 2.35 tall. */
-export const doubleDoor = (): THREE.Group => {
+export const doubleDoor = (fullGlass = false): THREE.Group => {
   const g = new THREE.Group();
   const frame = sbox(1.62, 2.47, 0.1, SW.trim, 0.014);
   frame.position.y = 1.235;
@@ -160,17 +160,23 @@ export const doubleDoor = (): THREE.Group => {
   for (const s of [-1, 1]) {
     const leaf = sbox(0.68, 2.25, 0.08, SW.white, 0.012);
     leaf.position.set(s * 0.36, 1.13, 0.05);
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.05), new THREE.MeshBasicMaterial({ color: SW.glass }));
-    glass.position.set(s * 0.36, 1.55, 0.095);
-    const bar = detail(0.04, 1.05, 0.03, SW.white);
-    bar.position.set(s * 0.36, 1.55, 0.1);
-    const bar2 = detail(0.48, 0.04, 0.03, SW.white);
-    bar2.position.set(s * 0.36, 1.55, 0.1);
-    const panel = detail(0.46, 0.55, 0.03, SW.trim);
-    panel.position.set(s * 0.36, 0.5, 0.1);
-    const handle = sbox(0.04, 0.32, 0.05, SW.iron, false);
+    // A full-glass leaf (the 1950s grill bar's) shows the lit room; the inn's has a glass top and a panel.
+    const gh = fullGlass ? 1.85 : 1.05;
+    const gy = fullGlass ? 1.15 : 1.55;
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.52, gh), fullGlass ? windowView('diner', SW.glass) : new THREE.MeshBasicMaterial({ color: SW.glass }));
+    glass.position.set(s * 0.36, gy, 0.095);
+    const bar = detail(0.04, gh, 0.03, SW.white);
+    bar.position.set(s * 0.36, gy, 0.1);
+    const bar2 = detail(0.52, 0.04, 0.03, SW.white);
+    bar2.position.set(s * 0.36, gy, 0.1);
+    const handle = sbox(0.04, 0.32, 0.05, fullGlass ? 0xc9ced3 : SW.iron, false);
     handle.position.set(s * 0.08, 1.05, 0.13);
-    g.add(leaf, glass, bar, bar2, panel, handle);
+    g.add(leaf, glass, handle);
+    if (!fullGlass) {
+      const panel = detail(0.46, 0.55, 0.03, SW.trim);
+      panel.position.set(s * 0.36, 0.5, 0.1);
+      g.add(bar, bar2, panel);
+    }
   }
   return g;
 };

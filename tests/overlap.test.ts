@@ -20,7 +20,7 @@ const SHRINK = 0.06;
  * Props built to join: a fence's end post meets the next fence and the gate posts; the burger
  * place's awning, roof sign and glass porch stand against its walls.
  */
-const JOINS = new Set(['fence|fence', 'fence|gate post', 'gate post|fence', 'burger place|awning', 'burger place|roof sign', 'burger place|porch', 'pizza place|pizza terrace']);
+const JOINS = new Set(['fence|fence', 'fence|gate post', 'gate post|fence', 'burger place|awning', 'burger place|roof sign', 'burger place|porch', 'burger place|bay', 'bay|roof sign', 'awning|bay', 'pizza place|pizza terrace']);
 
 const props = (root: THREE.Object3D): { name: string; box: THREE.Box3 }[] => {
   root.updateMatrixWorld(true);

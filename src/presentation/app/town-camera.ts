@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { COTTAGES, DINER, FARM, PIZZA, SHOPS, cottageBox } from '@presentation/world/town-layout';
+import { DINER, FARM, PIZZA, SHOPS } from '@presentation/world/town-layout';
+import { COTTAGES, cottageBox } from '@presentation/world/village-plan';
 
 /**
  * The town's camera (2026-11-27, owner picked "Option B — follow the chef"; 2026-11-28: "make the
