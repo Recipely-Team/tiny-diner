@@ -76,7 +76,7 @@ const cottage = (w: number, d: number, wall: number, roofColor: number): THREE.G
 };
 
 /** Whether (x, z) is on the main street (paths stop at its kerb). */
-const onStreet = (x: number, z: number): boolean => Math.abs(z - roadZ(x)) < 1.25;
+const onStreet = (x: number, z: number): boolean => Math.abs(z - roadZ(x)) < 0.9;
 
 export const buildCottages = (): THREE.Group => {
   const root = new THREE.Group();

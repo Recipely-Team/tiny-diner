@@ -78,7 +78,7 @@ const TUFT = (() => {
 })();
 
 /** Bare ground: roads, paths, water, buildings, the farm field, the square. */
-const bare = (x: number, z: number): boolean => {
+export const bare = (x: number, z: number): boolean => {
   const inBox = (x0: number, x1: number, z0: number, z1: number): boolean => x > x0 && x < x1 && z > z0 && z < z1;
   return (
     onCottage(x, z, 0.2) ||
@@ -91,7 +91,7 @@ const bare = (x: number, z: number): boolean => {
     inBox(PIZZA.x0, PIZZA.x1, PIZZA.z0, PIZZA.z1 + 1.5) ||
     inBox(FARM.x0 - 0.2, FARM.x1 + 0.2, FARM.z0 - 0.2, FARM.z1 + 0.2) ||
     Math.hypot(x - SQUARE.fountain.x, z - SQUARE.fountain.z) < 3.2 ||
-    (Math.abs(x - FOOTBRIDGE.x) < 0.9 && z > -16 && z < 6.5) ||
+    (Math.abs(x - FOOTBRIDGE.x) < 1.2 && z > -19.5 && z < 6.5) ||
     (Math.abs(x - FARM.gateX) < 0.7 && z > 5 && z < FARM.z0) ||
     (Math.abs(x - PIZZA.spot.x) < 0.8 && z > PIZZA.z1 && z < 6)
   );

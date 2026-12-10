@@ -105,13 +105,27 @@ export const hippedRoof = (w: number, d: number, rise: number, tile: number, til
     const a = new THREE.Vector3(sx * hw, 0.05, sz * hd);
     const b = new THREE.Vector3(sx * r, rise + 0.05, 0);
     const len = a.distanceTo(b);
-    const hip = mesh(new THREE.CylinderGeometry(0.11, 0.11, len, 10), tileDark, { outline: 0.012 });
+    const hip = mesh(new THREE.CylinderGeometry(0.085, 0.085, len, 10), tileDark, { outline: 0.01 });
     hip.position.copy(a).add(b).multiplyScalar(0.5);
     hip.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
     g.add(hip);
   }
-  const fascia = sbox(hw * 2, 0.12, hd * 2, SW.trim, 0.012);
-  fascia.position.y = -0.04;
-  g.add(fascia);
+  // The eave: a thin soffit under the overhang, a white fascia board all round and a rounded gutter
+  // along the front and back (the concept's crisp white eave line; the old full-depth slab poked
+  // through the bay's and porch's caps).
+  const soffit = sbox(hw * 2 - 0.02, 0.03, hd * 2 - 0.02, SW.trim, false);
+  soffit.position.y = -0.015;
+  g.add(soffit);
+  for (const [len, x, z, ry] of [[hw * 2 + 0.06, 0, hd, 0], [hw * 2 + 0.06, 0, -hd, 0], [hd * 2, hw, 0, Math.PI / 2], [hd * 2, -hw, 0, Math.PI / 2]] as const) {
+    const board = sbox(len, 0.16, 0.05, SW.trim, 0.01);
+    board.position.set(x, -0.02, z);
+    board.rotation.y = ry;
+    g.add(board);
+  }
+  for (const s of [-1, 1]) {
+    const gutter = mesh(new THREE.CylinderGeometry(0.065, 0.065, hw * 2 + 0.1, 10).rotateZ(Math.PI / 2), 0xd9d5cc, { outline: 0.008 });
+    gutter.position.set(0, -0.02, s * (hd + 0.08));
+    g.add(gutter);
+  }
   return g;
 };

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FALLS, fallsSpot } from '@presentation/world/town-layout';
 import { mountainAt } from '@presentation/world/mountains';
 import { leafMaterial, PINE } from '@presentation/world/trees';
+import { buildFlagpole } from '@presentation/world/flag';
 
 /**
  * The waterfall far away (owner 2026-11-28; ChatGPT compared our screenshot with its drawing,
@@ -117,14 +118,20 @@ const sheet = (top: number, bottom: number, h: number, color: number, opacity: n
   return new THREE.Mesh(g, mat);
 };
 
+/** Where the flagpole stands along the cliff top (−1…1 across the cliff; 0 is the fall). */
+const FLAG_U = 0.32;
+
 export const buildFalls = (): THREE.Group => {
   const g = new THREE.Group();
   g.userData['dynamic'] = true;
   g.add(cliff());
+  // The Turkish flag on the cliff top beside the fall, facing the town.
+  const fp = fallsSpot(FALLS.angle + FLAG_U * FALLS.half, FALLS.r + 3.5);
+  g.add(buildFlagpole(fp.x, FALLS.h * (1 - 0.45 * FLAG_U * FLAG_U) - 0.6, fp.z, [0, 0]));
   // Pines along the grass ledges, a few sizes, never over the fall.
   for (let i = 0; i < 26; i++) {
     const u = (hash(i, 3) * 2 - 1) * 0.92;
-    if (Math.abs(u) < 0.07) continue;
+    if (Math.abs(u) < 0.07 || Math.abs(u - FLAG_U) < 0.09) continue;
     const a = FALLS.angle + u * FALLS.half;
     const p = fallsSpot(a, FALLS.r + 5.5 + hash(i, 4) * 6);
     const top = FALLS.h * (1 - 0.45 * u * u);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { interiorMapped } from '@presentation/world/window-interior';
 import { homeWindowTexture } from '@presentation/world/home-window';
 import { dinerWindowTexture } from '@presentation/world/diner-window';
 import { toonMap } from '@presentation/world/materials';
@@ -87,7 +88,7 @@ export const windowView = (kind: keyof typeof GLASS | 'home', fallback: number):
   if (hit !== undefined) return hit;
   // A house's window shows a home (lace curtains, lamplight), never a restaurant's booths.
   const tex = kind === 'home' ? homeWindowTexture() : kind === 'diner' ? dinerWindowTexture() : GLASS[kind];
-  const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+  const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : interiorMapped(new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), kind === 'home' ? 'home' : kind === 'diner' ? 'diner' : 'shop');
   glassCache.set(kind, m);
   return m;
 };

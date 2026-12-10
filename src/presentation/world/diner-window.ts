@@ -71,15 +71,6 @@ export const dinerWindowTexture = (): THREE.CanvasTexture | null => {
     x.fillStyle = '#f2c335';
     x.fillRect(bx + 33, 82, 4, 8);
   }
-  // A soft diagonal sheen on the glass, so it reads as a window, not a picture.
-  x.fillStyle = 'rgba(255,255,255,0.16)';
-  x.beginPath();
-  x.moveTo(70, 0);
-  x.lineTo(100, 0);
-  x.lineTo(40, 128);
-  x.lineTo(10, 128);
-  x.closePath();
-  x.fill();
   cached = new THREE.CanvasTexture(c);
   cached.colorSpace = THREE.SRGBColorSpace;
   cached.wrapS = THREE.RepeatWrapping;

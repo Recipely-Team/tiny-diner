@@ -22,8 +22,8 @@ import { windowView } from '@presentation/world/textures';
 export const BG = {
   wall: 0xe7b23c,
   batten: 0xd39f2f,
-  tile: 0xb5513a,
-  tileDark: 0x96402e,
+  tile: 0xa8462f,
+  tileDark: 0x7d3222,
   red: 0xd9433a,
   chrome: 0xc9ced3,
   door: 0x5d7a4a,
@@ -70,26 +70,27 @@ const bay = (g: THREE.Group): void => {
   sill.position.y = 0.375;
   const plinth = arc(BAY.r + 0.04, 0.4, SW.stone);
   plinth.position.y = 0.2;
-  const glass = arc(BAY.r - 0.02, 1.75, 0, true);
-  glass.position.y = 0.75 + 0.875;
-  const head = arc(BAY.r + 0.03, 0.35, SW.trim);
-  head.position.y = 2.68;
-  // Its own flat cream roof at the eaves, with downlights under the rim (as in the concept).
-  const cap = mesh(new THREE.CylinderGeometry(BAY.r + 0.22, BAY.r + 0.22, 0.2, 40, 1, false, BAY_A0, BAY_A1 - BAY_A0), SW.trim, { outline: 0.016 });
-  cap.position.y = 2.96;
-  const rim = arc(BAY.r + 0.23, 0.08, BG.red);
-  rim.position.y = 3.02;
+  const glass = arc(BAY.r - 0.02, 1.6, 0, true);
+  glass.position.y = 0.75 + 0.8;
+  const head = arc(BAY.r + 0.03, 0.2, SW.trim);
+  head.position.y = 2.45;
+  // Its own flat cream roof below the main eave, so the main roof's eave runs over it as in the
+  // concept (at the eave, its cap cut through the main roof's corner — owner: "roof is broken").
+  const cap = mesh(new THREE.CylinderGeometry(BAY.r + 0.22, BAY.r + 0.22, 0.16, 40, 1, false, BAY_A0, BAY_A1 - BAY_A0), SW.trim, { outline: 0.016 });
+  cap.position.y = 2.63;
+  const rim = arc(BAY.r + 0.23, 0.07, BG.red);
+  rim.position.y = 2.68;
   b.add(sill, plinth, glass, head, cap, rim);
   for (let i = 1; i < 5; i++) {
     const a = BAY_A0 + (i / 5) * (BAY_A1 - BAY_A0);
     const light = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 10), new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
-    light.position.set(Math.sin(a) * (BAY.r + 0.1), 2.85, Math.cos(a) * (BAY.r + 0.1));
+    light.position.set(Math.sin(a) * (BAY.r + 0.1), 2.54, Math.cos(a) * (BAY.r + 0.1));
     b.add(light);
   }
   for (let i = 0; i <= 7; i++) {
     const a = BAY_A0 + (i / 7) * (BAY_A1 - BAY_A0);
-    const m = sbox(0.07, 1.8, 0.07, SW.trim, false);
-    m.position.set(Math.sin(a) * BAY.r, 1.62, Math.cos(a) * BAY.r);
+    const m = sbox(0.07, 1.65, 0.07, SW.trim, false);
+    m.position.set(Math.sin(a) * BAY.r, 1.55, Math.cos(a) * BAY.r);
     b.add(m);
   }
   b.position.set(BAY.x, 0, BAY.z);
@@ -145,26 +146,26 @@ const front = (g: THREE.Group, porchProp: THREE.Group, name: THREE.Mesh): void =
   const porch = new THREE.Group();
   // A real glass vestibule in front of the doors (ChatGPT review: "the prominent glazed entrance").
   const depth = 0.8;
-  const roof = sbox(2.1, 0.22, depth + 0.15, SW.trim, 0.018);
-  roof.position.set(0, 2.82, (depth + 0.15) / 2);
+  const roof = sbox(2.1, 0.18, depth + 0.15, SW.trim, 0.018);
+  roof.position.set(0, 2.62, (depth + 0.15) / 2);
   porch.add(roof);
   for (const s of [-1, 1]) {
-    const post = sbox(0.14, 2.72, 0.14, SW.trim, 0.012);
-    post.position.set(s * 0.95, 1.36, depth);
+    const post = sbox(0.14, 2.54, 0.14, SW.trim, 0.012);
+    post.position.set(s * 0.95, 1.27, depth);
     const side = new THREE.Mesh(new THREE.PlaneGeometry(depth - 0.1, 2.3), windowView('diner', BG.glassBlue));
     side.rotation.y = Math.PI / 2;
     side.position.set(s * 0.95, 1.3, depth / 2);
     porch.add(post, side);
     for (const dx of [-0.5, 0.5]) {
       const light = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 12), new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
-      light.position.set(dx, 2.7, depth / 2);
+      light.position.set(dx, 2.51, depth / 2);
       porch.add(light);
     }
   }
   const door = doubleDoor(true);
   door.position.z = depth - 0.05;
   porch.add(door);
-  name.position.set(0, 2.82, depth + 0.085);
+  name.position.set(0, 2.62, depth + 0.085);
   porch.add(name);
   porch.position.set(doorX, 0, z1);
   porchProp.add(porch);

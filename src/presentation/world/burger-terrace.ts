@@ -54,25 +54,44 @@ export const cafeSet = (): THREE.Group => {
   return g;
 };
 
-/** An oak planter `w` long full of leafy puffs and white hydrangea heads. */
+const LEAF = new THREE.IcosahedronGeometry(0.11, 0).scale(1.3, 0.5, 0.9);
+/** A floret: four petals as a flattened, squared-off cluster. */
+const FLORET = new THREE.OctahedronGeometry(0.045, 0).scale(1, 0.6, 1);
+
+/** An oak planter `w` long full of hydrangea shrubs: leafy bushes under heads of white florets. */
 export const hydrangeaBox = (w: number): THREE.Group => {
   const g = new THREE.Group();
   const { part } = skinBox(w, 0.36, 0.38, 'oak', 0xffffff, C.oak, 0.016);
   part.position.y = 0.18;
   g.add(part);
+  // Each shrub: a bush of broad pointed leaves, and two or three round heads made of many small
+  // four-petalled florets (owner 2026-12-10: "should seem like something real, not just shapes").
   const n = Math.max(2, Math.round(w / 0.36));
+  const j = (i: number, k: number): number => Math.sin(i * 12.9898 + k * 78.233) * 0.5;
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + (i + 0.5) * (w / n);
-    const leaf = mesh(new THREE.SphereGeometry(0.2, 12, 9), i % 2 === 0 ? C.leaf : C.leafLight, { outline: 0.012 });
-    leaf.scale.set(1, 0.75, 0.9);
-    leaf.position.set(x, 0.46, 0);
-    g.add(leaf);
-    // A hydrangea head: a cluster of small florets, every other puff.
-    if (i % 2 === 1) continue;
-    for (const [dx, dy, dz] of [[0, 0.1, 0.02], [0.07, 0.05, 0.06], [-0.07, 0.05, 0.05], [0.02, 0.03, -0.06]] as const) {
-      const bloom = mesh(new THREE.SphereGeometry(0.085, 10, 8), dx > 0 ? C.bloomShade : C.bloom, { outline: false, shadow: false });
-      bloom.position.set(x + dx, 0.6 + dy, dz + 0.04);
-      g.add(bloom);
+    for (let l = 0; l < 9; l++) {
+      const a = (l / 9) * Math.PI * 2 + i;
+      const r = l % 3 === 0 ? 0.06 : 0.14;
+      const leaf = mesh(LEAF, l % 2 === 0 ? C.leaf : C.leafLight, { outline: false });
+      leaf.position.set(x + Math.cos(a) * r, 0.44 + (l % 3) * 0.08, Math.sin(a) * r * 0.85);
+      leaf.rotation.set(Math.sin(a) * 0.5, a, Math.cos(a) * 0.5);
+      g.add(leaf);
+    }
+    for (let h = 0; h < 2 + (i % 2); h++) {
+      const hx = x + (h - 0.8) * 0.1 + j(i, h) * 0.04;
+      const hy = 0.68 + j(i, h + 3) * 0.06;
+      const hz = 0.04 + j(i, h + 5) * 0.08;
+      for (let f = 0; f < 11; f++) {
+        // Florets spread over a dome (golden-angle spiral).
+        const u = (f + 0.5) / 11;
+        const th = f * 2.39996;
+        const rr = Math.sqrt(u) * 0.11;
+        const flo = mesh(FLORET, f % 3 === 0 ? C.bloomShade : C.bloom, { outline: false, shadow: false });
+        flo.position.set(hx + Math.cos(th) * rr, hy + (1 - u) * 0.08, hz + Math.sin(th) * rr);
+        flo.rotation.set(th, th * 0.7, 0);
+        g.add(flo);
+      }
     }
   }
   return g;

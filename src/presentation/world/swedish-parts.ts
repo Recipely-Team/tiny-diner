@@ -104,20 +104,53 @@ export const cornerBoard = (h: number): THREE.Group => {
   return g;
 };
 
-/** A flower box with leafy puffs and red and white blooms, `w` long. */
+const LEAF = new THREE.IcosahedronGeometry(0.075, 0).scale(1.25, 0.45, 1.1);
+const FLORET = new THREE.IcosahedronGeometry(0.03, 0);
+const STALK = new THREE.CylinderGeometry(0.008, 0.008, 0.16, 4);
+
+/**
+ * A window box of geraniums (owner 2026-12-10: "should seem like something real, not just shapes" —
+ * it was a row of green and red balls): soil, then per plant a low mound of broad flat leaves in two
+ * greens, and on thin stalks above them round heads of small florets, mostly red with some pink and
+ * white, a few trailing leaves over the front edge. Plain toon parts: the town merge bakes them away.
+ */
 export const flowerBox = (w: number, box: number = SW.wood): THREE.Group => {
   const g = new THREE.Group();
   const planter = sbox(w, 0.22, 0.26, box, 0.012);
   planter.position.y = 0.11;
-  g.add(planter);
-  const n = Math.max(3, Math.round(w / 0.22));
+  const soil = sbox(w - 0.06, 0.02, 0.2, 0x5a3b26, false);
+  soil.position.y = 0.215;
+  g.add(planter, soil);
+  const n = Math.max(2, Math.round(w / 0.3));
+  const jitter = (i: number, k: number): number => Math.sin(i * 12.9898 + k * 78.233) * 0.5;
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + (i + 0.5) * (w / n);
-    const leaf = mesh(new THREE.SphereGeometry(0.12, 9, 7), i % 2 === 0 ? SW.leaf : SW.leafLight, { outline: 0.01 });
-    leaf.position.set(x, 0.26, 0);
-    const bloom = mesh(new THREE.SphereGeometry(0.065, 8, 6), i % 3 === 1 ? SW.bloomWhite : SW.bloomRed, { outline: false });
-    bloom.position.set(x + 0.03, 0.36, 0.06);
-    g.add(leaf, bloom);
+    for (let l = 0; l < 5; l++) {
+      const a = (l / 5) * Math.PI * 2 + i;
+      const leaf = mesh(LEAF, l % 2 === 0 ? SW.leaf : SW.leafLight, { outline: false });
+      leaf.position.set(x + Math.cos(a) * 0.08, 0.25 + (l % 2) * 0.03, Math.sin(a) * 0.07);
+      leaf.rotation.set(jitter(i, l) * 0.5, a, Math.cos(a) * 0.35);
+      g.add(leaf);
+    }
+    const trail = mesh(LEAF, SW.leaf, { outline: false });
+    trail.position.set(x + 0.06, 0.2, 0.15);
+    trail.rotation.x = 0.9;
+    g.add(trail);
+    const color = i % 4 === 2 ? SW.bloomWhite : i % 4 === 3 ? 0xff7a9a : SW.bloomRed;
+    for (let h = 0; h < 2; h++) {
+      const hx = x + (h === 0 ? -0.05 : 0.06);
+      const hz = h === 0 ? 0.03 : -0.02;
+      const top = 0.36 + h * 0.05 + jitter(i, h + 7) * 0.04;
+      const stalk = mesh(STALK, SW.leaf, { outline: false });
+      stalk.position.set(hx, top - 0.08, hz);
+      g.add(stalk);
+      for (let f = 0; f < 6; f++) {
+        const fa = (f / 6) * Math.PI * 2;
+        const flo = mesh(FLORET, color, { outline: false });
+        flo.position.set(hx + Math.cos(fa) * 0.035, top + (f % 2) * 0.02, hz + Math.sin(fa) * 0.035);
+        g.add(flo);
+      }
+    }
   }
   return g;
 };

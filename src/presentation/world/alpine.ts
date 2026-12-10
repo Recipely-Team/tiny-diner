@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mesh, toon, toonMap } from '@presentation/world/materials';
+import { bare } from '@presentation/world/ground-detail';
 import { buttercupGeo, daisyGeo, lupinGeo } from '@presentation/world/wildflower-shapes';
 import { chalet } from '@presentation/world/chalet';
 import { chaletSpots, open } from '@presentation/world/chalet-spots';
@@ -72,7 +73,8 @@ const wildflowers = (root: THREE.Group): void => {
       const cz = 3 + (hash(c, k + 40) - 0.5) * 48;
       const x = cx + (hash(t, k + 60) - 0.5) * 4;
       const z = cz + (hash(t, k + 80) - 0.5) * 4;
-      if (edgeOf(x, z) > 1.15 || !open(x, z, 0.8)) continue;
+      // Never on a path, a road or a plot (owner's screenshot 2026-12-10: flowers on the footpath).
+      if (edgeOf(x, z) > 1.15 || !open(x, z, 0.8) || bare(x, z)) continue;
       const s = 0.8 + hash(t, k + 90) * 0.6;
       q.setFromAxisAngle(UP, hash(t, k + 95) * Math.PI * 2);
       im.setMatrixAt(i++, m.compose(new THREE.Vector3(x, -0.12, z), q, new THREE.Vector3(s, s, s)));

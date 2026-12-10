@@ -4,7 +4,7 @@ import { mesh, toon } from '@presentation/world/materials';
 import { BENCHES, FARM, FOOTBRIDGE, PIZZA, SQUARE, TREES, roadZ } from '@presentation/world/town-layout';
 
 /** On the main street's cobbles (with its kerb): a side path draws nothing there. */
-const onStreet = (x: number, z: number): boolean => Math.abs(z - roadZ(x)) < 1.25;
+const onStreet = (x: number, z: number): boolean => Math.abs(z - roadZ(x)) < 0.9;
 import { fluffyTree } from '@presentation/world/trees';
 import { painted } from '@presentation/world/textures';
 import { benchModel, flowers, fountain, lamp, signpost } from '@presentation/world/props';
