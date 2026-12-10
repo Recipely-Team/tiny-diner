@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
 import { chalet } from '@presentation/world/chalet';
 import { mountainAt } from '@presentation/world/mountains';
-import { DINER, FARM, LAKE, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, inLake, nearFalls } from '@presentation/world/town-layout';
+import { DINER, FARM, LAKE, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STREAM_LINE, LANE, onCottage, inLake, nearFalls } from '@presentation/world/town-layout';
 import { RIVER_LINE, distTo, edgeOf } from '@presentation/world/valley';
 
 /**
@@ -26,6 +26,7 @@ const hash = (a: number, b: number): number => {
 const open = (x: number, z: number, margin: number): boolean => {
   if (distTo(ROAD_LINE, x, z) < 2.2 + margin || distTo(RIVER_LINE, x, z) < 3 + margin || distTo(RAIL_LINE, x, z) < 2.4 + margin || distTo(STREAM_LINE, x, z) < 2.4 + margin) return false;
   const inBox = (x0: number, x1: number, z0: number, z1: number): boolean => x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin;
+  if (onCottage(x, z, margin + 1) || distTo(LANE, x, z) < 1.2 + margin) return false;
   if (inBox(DINER.x0, DINER.x1, DINER.z0, DINER.terraceZ1) || inBox(PIZZA.x0, PIZZA.x1, PIZZA.z0, PIZZA.z1) || inBox(FARM.x0, FARM.x1, FARM.z0, FARM.z1)) return false;
   if (Math.hypot(x - SQUARE.fountain.x, z - SQUARE.fountain.z) < 4.6 + margin) return false;
   if (inLake(x, z, margin + 1) || nearFalls(x, z, margin)) return false;

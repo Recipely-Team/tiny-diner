@@ -1,5 +1,5 @@
 import { NavGrid, circle } from '@domain/town/nav';
-import { CAVE, DINER, ORCHARD, SHOPS, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STATION_PATH, stationLocal, stationWorld } from '@presentation/world/town-layout';
+import { CAVE, DINER, LANE, ORCHARD, SHOPS, onCottage, inLake, nearFalls, FARM, FOOTBRIDGE, MILL, PIZZA, RAIL_LINE, ROAD_LINE, SQUARE, STATION, STATION_PATH, stationLocal, stationWorld } from '@presentation/world/town-layout';
 import { OBSTACLES } from '@presentation/world/town-obstacles';
 
 /**
@@ -95,6 +95,7 @@ const clearOfTown = (x: number, z: number): boolean => {
   const inBox = (x0: number, x1: number, z0: number, z1: number, m: number): boolean => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
   if (inBox(FARM.x0, FARM.x1, FARM.z0, FARM.z1, 1.2) || inBox(DINER.x0, DINER.x1, DINER.z0, DINER.terraceZ1, 1.5) || inBox(PIZZA.x0, PIZZA.x1, PIZZA.z0, PIZZA.z1, 1.2)) return false;
   if (Math.hypot(x - SQUARE.fountain.x, z - SQUARE.fountain.z) < 4.5) return false;
+  if (onCottage(x, z, 1.6) || distTo(LANE, x, z) < 1.4) return false;
   if (inBox(ORCHARD.x0, ORCHARD.x1, ORCHARD.z0, ORCHARD.z1, 1.0) || inBox(SHOPS.x0, SHOPS.x1, SHOPS.z0, SHOPS.z1, 1.5)) return false;
   if (Math.hypot(x - MILL.x, z - MILL.z) < MILL.r + 3 || Math.hypot(x - CAVE.x, z - CAVE.z) < CAVE.r + 2.5) return false;
   if (inLake(x, z, 1.5) || nearFalls(x, z, 1)) return false;

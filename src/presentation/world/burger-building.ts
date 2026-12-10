@@ -31,7 +31,8 @@ export const BG = {
 } as const;
 
 export const BURGER_H = 3.0;
-const RISE = 1.9;
+// Lower and slimmer than at first (ChatGPT review 2026-12-10: "the roof is much too large and deep").
+const RISE = 1.35;
 /** The top of the roof's ridge, where the round sign's frame stands. */
 export const RIDGE_TOP = BURGER_H + RISE + 0.16;
 const COLORS: WallColors = { wall: BG.wall, batten: BG.batten, roof: BG.tile, seam: BG.tileDark, skin: 'siding' };
@@ -101,7 +102,7 @@ const shell = (g: THREE.Group): void => {
     if (z < 0) p.rotation.y = Math.PI;
     g.add(p);
   }
-  const roof = hippedRoof(x1 - x0, z1 - z0, RISE, BG.tile, BG.tileDark, 0.3);
+  const roof = hippedRoof(x1 - x0, z1 - z0, RISE, BG.tile, BG.tileDark, 0.22);
   roof.position.set(cx, BURGER_H, cz);
   g.add(roof);
   const chimney = brickChimney(1.3);

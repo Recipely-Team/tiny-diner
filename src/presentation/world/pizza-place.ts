@@ -29,7 +29,8 @@ export interface PizzaPlace {
 }
 
 const H = 3.0;
-const RISE = 1.7;
+// A low pitch like the concept's (ChatGPT review 2026-12-10: "too tall and visually heavy").
+const RISE = 1.2;
 const COLORS: WallColors = { wall: PZ.wall, batten: PZ.batten, roof: PZ.roof, seam: PZ.seam, skin: 'boards' };
 const PORCH: WallColors = { wall: SW.trim, batten: SW.trim, roof: PZ.roof, seam: PZ.seam };
 const DOOR_W = 1.6;

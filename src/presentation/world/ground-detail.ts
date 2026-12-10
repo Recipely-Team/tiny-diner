@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toon } from '@presentation/world/materials';
-import { DINER, FARM, FOOTBRIDGE, PIZZA, ROAD_LINE, SQUARE, inLake, nearFalls } from '@presentation/world/town-layout';
+import { DINER, FARM, FOOTBRIDGE, PIZZA, ROAD_LINE, SQUARE, inLake, nearFalls, LANE, onCottage } from '@presentation/world/town-layout';
 import { RIVER_LINE, distTo, edgeOf } from '@presentation/world/valley';
 import { riverDist } from '@presentation/world/curves';
 
@@ -80,6 +80,8 @@ const TUFT = (() => {
 const bare = (x: number, z: number): boolean => {
   const inBox = (x0: number, x1: number, z0: number, z1: number): boolean => x > x0 && x < x1 && z > z0 && z < z1;
   return (
+    onCottage(x, z, 0.2) ||
+    distTo(LANE, x, z) < 0.7 ||
     inLake(x, z, 0.3) ||
     nearFalls(x, z) ||
     distTo(ROAD_LINE, x, z) < 1.25 ||
