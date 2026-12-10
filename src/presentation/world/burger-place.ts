@@ -2,32 +2,29 @@ import * as THREE from 'three';
 import { mesh, toon } from '@presentation/world/materials';
 import { pottedPlant } from '@presentation/world/plants';
 import { DINER } from '@presentation/world/town-layout';
-import { FACADE_H, buildFacade } from '@presentation/world/burger-facade';
-import { buildUpperFloor } from '@presentation/world/burger-upper';
+import { RIDGE_TOP, buildBurgerBuilding } from '@presentation/world/burger-building';
 import { t } from '@presentation/i18n';
 
 /**
  * The burger place seen from the street (2026-11-27, owner: "before the user goes into the diner
- * they shouldn't see inside — a roof and a signboard"; 2026-11-28: "more cube, more detailed and
- * cuter — ask ChatGPT and make what it draws"): the chunky cream block with its brick parapet,
- * arched wooden door, lit windows and portholes (`burger-facade.ts`), a wood-framed name board, a
- * big burger on the roof, a burger on a pole, and a checkered front terrace with hedges, a menu
- * board and a welcome mat.
+ * they shouldn't see inside — a roof and a signboard"; 2026-12-10: "Swedish historical … cute", "a
+ * real restaurant"; concept `docs/concepts/burger.jpg`): the yellow grill bar (`burger-building.ts`)
+ * with a round burger sign standing on its ridge, its name on the glass porch, a burger on a pole,
+ * and a checkered front terrace with hedges, a menu board and a welcome mat.
  *
  * @remarks
- * - **`outside`** (walls, roof, awning, signs, umbrellas) shows in the town and hides for a day,
- *   when the camera looks into the kitchen (stage.ts `setCameraMode`).
- * - **`terrace`** (tiles, hedges, mat) is low and stays: it never covers the kitchen.
+ * - **`outside`** (walls, roof, signs) shows in the town and hides for a day, when the camera looks
+ *   into the kitchen (stage.ts `setCameraMode`).
+ * - **`terrace`** (tiles, mat) is low and stays: it never covers the kitchen.
  * - The name board is a canvas texture in the player's language; it is kept out of the merge.
  */
-const C = { red: 0xe0483e, redDark: 0xb8352e, white: 0xfff6ea, cream: 0xffe9cf, glass: 0x9fd3e6, glassDark: 0x6aa9c4, frame: 0x8a3a2e, tileA: 0xf6d9c0, tileB: 0xe8a98c, hedge: 0x5fae5a, planter: 0xfff1e2, canvas: 0xffffff, roofTop: 0xe9dfd3, bun: 0xe8a55a, bunTop: 0xdc8f45, patty: 0x7a4a2a, cheese: 0xffc93c, lettuce: 0x7cc96a, tomato: 0xe85d4a, iron: 0x3e4a52, board: 0x3b3a36, mat: 0xc7483e } as const;
+const C = { red: 0xe0483e, redDark: 0xb8352e, white: 0xfff6ea, cream: 0xffe9cf, glass: 0x9fd3e6, glassDark: 0x6aa9c4, frame: 0x8a3a2e, tileA: 0xfff3e6, tileB: 0xe0675a, hedge: 0x5fae5a, planter: 0xfff1e2, canvas: 0xffffff, roofTop: 0xe9dfd3, bun: 0xe8a55a, bunTop: 0xdc8f45, patty: 0x7a4a2a, cheese: 0xffc93c, lettuce: 0x7cc96a, tomato: 0xe85d4a, iron: 0x3e4a52, board: 0x3b3a36, mat: 0xc7483e } as const;
 
 const box = (w: number, h: number, d: number, color: number, outline: number | false = 0.025): THREE.Mesh => mesh(new THREE.BoxGeometry(w, h, d), color, { outline });
 
-const H = FACADE_H;
-/** The flat roof's top, and the pedestal the big burger stands on there. */
-export const ROOF_TOP = H + 0.16;
-const PEDESTAL = 0.3;
+/** The top of the iron frame on the ridge: the round burger sign stands on it. */
+export const ROOF_TOP = RIDGE_TOP + 0.3;
+const SIGN_R = 0.78;
 
 /** A cartoon burger: domed bun, lettuce frill, cheese, patty, bottom bun. `s` = its radius. */
 export const bigBurger = (s: number): THREE.Group => {
@@ -125,37 +122,49 @@ export interface BurgerPlace {
   readonly relabel: () => void;
 }
 
+/** The round sign on the ridge: a red ring around a cream face with a big burger in front, on an iron frame. */
+const roofSign = (cx: number, cz: number): THREE.Group => {
+  const g = new THREE.Group();
+  g.userData['prop'] = 'roof sign';
+  for (const s of [-1, 1]) {
+    const leg = box(0.08, ROOF_TOP - RIDGE_TOP + 0.2, 0.08, C.iron, false);
+    leg.position.set(cx + s * 0.5, (ROOF_TOP + RIDGE_TOP - 0.2) / 2, cz);
+    g.add(leg);
+  }
+  const rail = box(1.3, 0.08, 0.16, C.iron, 0.01);
+  rail.position.set(cx, ROOF_TOP - 0.04, cz);
+  g.add(rail);
+  const sign = new THREE.Group();
+  sign.name = 'roof burger';
+  const ring = mesh(new THREE.CylinderGeometry(SIGN_R, SIGN_R, 0.16, 36), C.red, { outline: 0.02 });
+  ring.rotation.x = Math.PI / 2;
+  const face = mesh(new THREE.CylinderGeometry(SIGN_R - 0.13, SIGN_R - 0.13, 0.18, 36), C.cream, { outline: false });
+  face.rotation.x = Math.PI / 2;
+  const burger = bigBurger(0.42);
+  burger.position.set(0, -0.3, 0.12);
+  burger.scale.z = 0.45;
+  sign.add(ring, face, burger);
+  sign.position.set(cx, ROOF_TOP + SIGN_R, cz);
+  g.add(sign);
+  return g;
+};
+
 export const buildBurgerPlace = (): BurgerPlace => {
   const outside = new THREE.Group();
   const terrace = new THREE.Group();
   const { x0, x1, z1 } = DINER;
   const cx = (x0 + x1) / 2;
-  // The building (walls, roof, signs) and the awning are separate props for the overlap test.
-  // The building (walls, roof, signs) and the awning are separate props for the overlap test.
+  // The building, the glass porch and the hatch's awning are separate props for the overlap test.
   const building = new THREE.Group();
   building.userData['prop'] = 'burger place';
+  const porch = new THREE.Group();
+  porch.userData['prop'] = 'porch';
   const awning = new THREE.Group();
   awning.userData['prop'] = 'awning';
-  outside.add(building, awning);
-  // Walls, windows, the door, the brick parapet and the roof things (`burger-facade.ts`).
-  buildFacade(building, awning);
-  // A gabled upper floor over the west half: the building is a little house, not a box.
-  buildUpperFloor(building, H + 0.16);
-  const sign = box(4.4, 1.05, 0.22, 0x9c5b2c, 0.03);
-  sign.position.set(cx, H + 1.0, z1 + 0.22);
-  const board = nameBoard(4.0, 0.82);
-  const name = board.mesh;
-  name.position.set(cx, H + 1.0, z1 + 0.34);
-  const burger = bigBurger(1.05);
-  // The big burger stands on a red pedestal on the lower, east roof (owner: "the burger flies").
-  burger.position.set(x1 - 2.2, ROOF_TOP + PEDESTAL, z1 - 1.7);
-  burger.name = 'roof burger';
-  const pedestal = mesh(new THREE.CylinderGeometry(1.0, 1.1, PEDESTAL, 24), C.red, { outline: 0.02 });
-  pedestal.position.set(x1 - 2.2, ROOF_TOP + PEDESTAL / 2, z1 - 1.7);
-  const roofSign = new THREE.Group();
-  roofSign.userData['prop'] = 'roof sign';
-  roofSign.add(sign, name, burger, pedestal);
-  outside.add(roofSign);
+  outside.add(building, porch, awning);
+  const board = nameBoard(1.9, 0.36);
+  buildBurgerBuilding(building, porch, awning, board.mesh);
+  outside.add(roofSign(cx, (DINER.z0 + z1) / 2));
   // The burger on a pole at the terrace's west corner (its own prop: the overlap test sees it alone).
   const poleG = new THREE.Group();
   const pole = mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.9, 10), C.red, { outline: 0.015 });
@@ -180,8 +189,8 @@ export const buildBurgerPlace = (): BurgerPlace => {
       terrace.add(tl);
     }
   }
-  const hd = hedge(DINER.doorX - 1.55 - (x0 + 1.0));
-  hd.position.set((x0 + 1.0 + DINER.doorX - 1.55) / 2, 0, tz1 - 0.18);
+  const hd = hedge(DINER.doorX - 1.85 - (x0 + 1.0));
+  hd.position.set((x0 + 1.0 + DINER.doorX - 1.85) / 2, 0, tz1 - 0.18);
   hd.userData['prop'] = 'planter';
   extras.add(hd);
   const mat = box(1.3, 0.02, 0.7, C.mat, false);
@@ -195,13 +204,13 @@ export const buildBurgerPlace = (): BurgerPlace => {
   easelFrame.position.set(0, 0.48, -0.03);
   easelFrame.rotation.x = -0.18;
   menu.add(easelFrame, easel);
-  menu.position.set(DINER.doorX - 1.75, 0, z1 + 0.75);
+  menu.position.set(DINER.doorX - 2.15, 0, z1 + 0.75);
   menu.rotation.y = 0.3;
   menu.userData['prop'] = 'menu board';
   extras.add(menu);
   for (const s of [-1, 1]) {
     const pl = pottedPlant(0.52, C.planter, 6);
-    pl.position.set(DINER.doorX + s * 1.0, 0, z1 + 0.76);
+    pl.position.set(DINER.doorX + s * 1.35, 0, z1 + 0.9);
     pl.userData['prop'] = 'door plant';
     extras.add(pl);
   }

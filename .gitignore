@@ -3,3 +3,6 @@ dist
 .DS_Store
 .wrangler
 .dev.vars
+
+# Superseded concept art and the full-size originals (kept locally only)
+docs/concepts/old/

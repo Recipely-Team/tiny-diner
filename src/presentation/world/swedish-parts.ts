@@ -1,0 +1,219 @@
+import * as THREE from 'three';
+import { mesh } from '@presentation/world/materials';
+
+/**
+ * Building blocks for the town's Swedish village buildings (owner 2026-12-10: "like Swedish
+ * historical perfectly designed places and cute"; concepts in `docs/concepts/`): board-and-batten
+ * walls with white corner boards on a stone plinth, a standing-seam metal roof, many-paned white
+ * windows with flower boxes, white double doors, lanterns and string lights.
+ *
+ * @remarks
+ * - Every wall part is built in its own plane (front face toward +z); callers turn and place it.
+ * - Colours come in per building (`WallColors`), so the pizza inn is Falu red and the burger bar
+ *   mustard yellow from the same parts.
+ */
+export const SW = {
+  white: 0xfff6ea,
+  trim: 0xf3eadb,
+  stone: 0xa9a39a,
+  stoneDark: 0x8d877f,
+  glass: 0xffd27a,
+  frame: 0xf7efe2,
+  iron: 0x37363b,
+  wood: 0x9c6a3e,
+  woodDark: 0x7a5233,
+  leaf: 0x5fae5a,
+  leafLight: 0x7cc96a,
+  bloomRed: 0xe8503e,
+  bloomWhite: 0xfff7ef,
+  brick: 0xc0654a,
+  brickDark: 0x9c4f3a,
+} as const;
+
+/** One building's colours: walls, their battens, and the roof. */
+export interface WallColors {
+  readonly wall: number;
+  readonly batten: number;
+  readonly roof: number;
+  readonly seam: number;
+}
+
+export const sbox = (w: number, h: number, d: number, color: number, outline: number | false = 0.02): THREE.Mesh => mesh(new THREE.BoxGeometry(w, h, d), color, { outline });
+
+/** A plank wall `w` wide and `h` tall: the boards, a batten every 0.32 and a grey stone plinth. */
+export const plankWall = (w: number, h: number, c: WallColors, depth = 0.22): THREE.Group => {
+  const g = new THREE.Group();
+  const body = sbox(w, h, depth, c.wall, 0.02);
+  body.position.y = h / 2;
+  g.add(body);
+  const n = Math.floor(w / 0.32);
+  for (let i = 1; i < n; i++) {
+    const b = sbox(0.05, h - 0.55, 0.03, c.batten, false);
+    b.position.set(-w / 2 + i * (w / n), 0.45 + (h - 0.55) / 2, depth / 2 + 0.012);
+    g.add(b);
+  }
+  const plinth = sbox(w + 0.04, 0.42, depth + 0.08, SW.stone, 0.015);
+  plinth.position.y = 0.21;
+  g.add(plinth);
+  for (let x = -w / 2 + 0.3; x < w / 2 - 0.1; x += 0.55) {
+    const s = sbox(0.36, 0.12, 0.03, SW.stoneDark, false);
+    s.position.set(x, 0.24 + ((Math.round(x * 4) % 2) * 0.1), depth / 2 + 0.05);
+    g.add(s);
+  }
+  return g;
+};
+
+/** A white corner board standing at a building's corner, `h` tall. */
+export const cornerBoard = (h: number): THREE.Group => {
+  const g = new THREE.Group();
+  const b = sbox(0.3, h, 0.3, SW.trim, 0.015);
+  b.position.y = h / 2;
+  g.add(b);
+  return g;
+};
+
+/** A flower box with leafy puffs and red and white blooms, `w` long. */
+export const flowerBox = (w: number, box: number = SW.wood): THREE.Group => {
+  const g = new THREE.Group();
+  const planter = sbox(w, 0.22, 0.26, box, 0.012);
+  planter.position.y = 0.11;
+  g.add(planter);
+  const n = Math.max(3, Math.round(w / 0.22));
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + (i + 0.5) * (w / n);
+    const leaf = mesh(new THREE.SphereGeometry(0.12, 9, 7), i % 2 === 0 ? SW.leaf : SW.leafLight, { outline: 0.01 });
+    leaf.position.set(x, 0.26, 0);
+    const bloom = mesh(new THREE.SphereGeometry(0.065, 8, 6), i % 3 === 1 ? SW.bloomWhite : SW.bloomRed, { outline: false });
+    bloom.position.set(x + 0.03, 0.36, 0.06);
+    g.add(leaf, bloom);
+  }
+  return g;
+};
+
+/** A many-paned white window, warm-lit, `cols` × `rows` panes, with a flower box under it. */
+export const paneWindow = (w: number, h: number, cols = 2, rows = 2, flowers = true): THREE.Group => {
+  const g = new THREE.Group();
+  const frame = sbox(w + 0.2, h + 0.2, 0.08, SW.frame, 0.014);
+  frame.position.set(0, h / 2, 0.02);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: SW.glass }));
+  pane.position.set(0, h / 2, 0.065);
+  g.add(frame, pane);
+  for (let i = 1; i < cols; i++) {
+    const bar = sbox(0.05, h, 0.04, SW.frame, false);
+    bar.position.set(-w / 2 + (i * w) / cols, h / 2, 0.08);
+    g.add(bar);
+  }
+  for (let j = 1; j < rows; j++) {
+    const bar = sbox(w, 0.05, 0.04, SW.frame, false);
+    bar.position.set(0, (j * h) / rows, 0.08);
+    g.add(bar);
+  }
+  const head = sbox(w + 0.36, 0.1, 0.14, SW.trim, 0.01);
+  head.position.set(0, h + 0.15, 0.06);
+  g.add(head);
+  if (flowers) {
+    const fb = flowerBox(w + 0.1);
+    fb.position.set(0, -0.22, 0.16);
+    g.add(fb);
+  }
+  return g;
+};
+
+/** White double doors with glass panes, a frame and a pair of handles; 1.5 wide, 2.35 tall. */
+export const doubleDoor = (): THREE.Group => {
+  const g = new THREE.Group();
+  const frame = sbox(1.62, 2.47, 0.1, SW.trim, 0.014);
+  frame.position.y = 1.235;
+  g.add(frame);
+  for (const s of [-1, 1]) {
+    const leaf = sbox(0.68, 2.25, 0.08, SW.white, 0.012);
+    leaf.position.set(s * 0.36, 1.13, 0.05);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 1.05), new THREE.MeshBasicMaterial({ color: SW.glass }));
+    glass.position.set(s * 0.36, 1.55, 0.095);
+    const bar = sbox(0.04, 1.05, 0.03, SW.white, false);
+    bar.position.set(s * 0.36, 1.55, 0.1);
+    const bar2 = sbox(0.48, 0.04, 0.03, SW.white, false);
+    bar2.position.set(s * 0.36, 1.55, 0.1);
+    const panel = sbox(0.46, 0.55, 0.03, SW.trim, false);
+    panel.position.set(s * 0.36, 0.5, 0.1);
+    const handle = sbox(0.04, 0.32, 0.05, SW.iron, false);
+    handle.position.set(s * 0.08, 1.05, 0.13);
+    g.add(leaf, glass, bar, bar2, panel, handle);
+  }
+  return g;
+};
+
+/** A wall lantern on a little iron bracket, glowing warm. Faces +z. */
+export const wallLantern = (): THREE.Group => {
+  const g = new THREE.Group();
+  const arm = sbox(0.05, 0.05, 0.22, SW.iron, false);
+  arm.position.set(0, 0.2, 0.11);
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), new THREE.MeshBasicMaterial({ color: SW.glass }));
+  glow.position.set(0, 0.05, 0.24);
+  const cap = mesh(new THREE.ConeGeometry(0.15, 0.12, 4), SW.iron, { outline: 0.008 });
+  cap.rotation.y = Math.PI / 4;
+  cap.position.set(0, 0.22, 0.24);
+  const foot = sbox(0.12, 0.04, 0.12, SW.iron, false);
+  foot.position.set(0, -0.08, 0.24);
+  g.add(arm, glow, cap, foot);
+  return g;
+};
+
+/** A lantern on a short wooden post (under a metre: the terrace never hides the kitchen). */
+export const postLantern = (h = 0.85): THREE.Group => {
+  const g = new THREE.Group();
+  const post = sbox(0.14, h - 0.22, 0.14, SW.woodDark, 0.01);
+  post.position.y = (h - 0.22) / 2;
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.16, 0.15), new THREE.MeshBasicMaterial({ color: SW.glass }));
+  glow.position.y = h - 0.14;
+  const cap = mesh(new THREE.ConeGeometry(0.15, 0.1, 4), SW.iron, { outline: 0.008 });
+  cap.rotation.y = Math.PI / 4;
+  cap.position.y = h - 0.01;
+  g.add(post, glow, cap);
+  return g;
+};
+
+/** Warm bulbs on a sagging wire from `a` to `b` (string lights). */
+export const stringLights = (a: THREE.Vector3, b: THREE.Vector3, sag = 0.18): THREE.Group => {
+  const g = new THREE.Group();
+  const n = Math.max(4, Math.round(a.distanceTo(b) / 0.35));
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffe3a0 });
+  const geo = new THREE.SphereGeometry(0.05, 8, 6);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = a.clone().lerp(b, t);
+    p.y -= Math.sin(t * Math.PI) * sag;
+    const bulb = new THREE.Mesh(geo, mat);
+    bulb.position.copy(p);
+    g.add(bulb);
+  }
+  return g;
+};
+
+/** A drainpipe down a corner, `h` tall, with a little kick at the foot. */
+export const drainpipe = (h: number): THREE.Group => {
+  const g = new THREE.Group();
+  const pipe = mesh(new THREE.CylinderGeometry(0.05, 0.05, h - 0.25, 8), SW.iron, { outline: false });
+  pipe.position.y = 0.25 + (h - 0.25) / 2;
+  const kick = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), SW.iron, { outline: false });
+  kick.rotation.x = Math.PI / 2.6;
+  kick.position.set(0, 0.18, 0.1);
+  g.add(pipe, kick);
+  return g;
+};
+
+/** A square brick chimney with a darker cap, `h` tall above its base. */
+export const brickChimney = (h: number): THREE.Group => {
+  const g = new THREE.Group();
+  const stack = sbox(0.6, h, 0.6, SW.brick, 0.02);
+  stack.position.y = h / 2;
+  const cap = sbox(0.76, 0.16, 0.76, SW.brickDark, 0.015);
+  cap.position.y = h + 0.08;
+  g.add(stack, cap);
+  for (let y = 0.3; y < h - 0.1; y += 0.3) {
+    const band = sbox(0.62, 0.03, 0.62, SW.brickDark, false);
+    band.position.y = y;
+    g.add(band);
+  }
+  return g;
+};
