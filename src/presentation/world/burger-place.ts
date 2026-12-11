@@ -143,9 +143,12 @@ export const buildBurgerPlace = (): BurgerPlace => {
   awning.userData['prop'] = 'awning';
   const bayG = new THREE.Group();
   bayG.userData['prop'] = 'bay';
-  outside.add(building, porch, awning, bayG);
+  // Overhead: its box sits above the terrace, so the street-level props under its eave are clear.
+  const roofG = new THREE.Group();
+  roofG.userData['prop'] = 'roof';
+  outside.add(building, porch, awning, bayG, roofG);
   const board = nameBoard(1.9, 0.36);
-  buildBurgerBuilding(building, porch, awning, bayG, board.mesh);
+  buildBurgerBuilding(building, porch, awning, bayG, roofG, board.mesh);
   outside.add(roofSign(cx, (DINER.z0 + z1) / 2));
   // The burger on a pole at the terrace's west corner (its own prop: the overlap test sees it alone).
   const poleG = new THREE.Group();

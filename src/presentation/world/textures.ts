@@ -83,13 +83,16 @@ export const skinMetres = (name: SkinName): number => SKINS[name].metres;
 
 const glassCache = new Map<string, THREE.MeshBasicMaterial>();
 /** A lit window's painted view (plain warm glass without it). */
-export const windowView = (kind: keyof typeof GLASS | 'home', fallback: number): THREE.MeshBasicMaterial => {
-  const hit = glassCache.get(kind);
+export const windowView = (kind: keyof typeof GLASS | 'home', fallback: number, curvedMetres: number | null = null): THREE.MeshBasicMaterial => {
+  const key = `${kind}:${curvedMetres ?? 'flat'}`;
+  const hit = glassCache.get(key);
   if (hit !== undefined) return hit;
   // A house's window shows a home (lace curtains, lamplight), never a restaurant's booths.
   const tex = kind === 'home' ? homeWindowTexture() : kind === 'diner' ? dinerWindowTexture() : GLASS[kind];
-  const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : interiorMapped(new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), kind === 'home' ? 'home' : kind === 'diner' ? 'diner' : 'shop');
-  glassCache.set(kind, m);
+  const room = kind === 'home' ? 'home' : kind === 'diner' ? 'diner' : 'shop';
+  // Curved glass (`curvedMetres`: metres per UV unit along it) gets rooms that follow the curve.
+  const m = tex === null ? new THREE.MeshBasicMaterial({ color: fallback }) : interiorMapped(new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), room, curvedMetres);
+  glassCache.set(key, m);
   return m;
 };
 

@@ -20,7 +20,7 @@ const SHRINK = 0.06;
  * Props built to join: a fence's end post meets the next fence and the gate posts; the burger
  * place's awning, roof sign and glass porch stand against its walls.
  */
-const JOINS = new Set(['fence|fence', 'fence|gate post', 'gate post|fence', 'burger place|awning', 'burger place|roof sign', 'burger place|porch', 'burger place|bay', 'bay|roof sign', 'awning|bay', 'pizza place|pizza terrace']);
+const JOINS = new Set(['fence|fence', 'fence|gate post', 'gate post|fence', 'burger place|awning', 'burger place|roof sign', 'burger place|porch', 'burger place|bay', 'bay|roof sign', 'awning|bay', 'burger place|roof', 'roof|roof sign', 'roof sign|roof', 'bay|roof', 'roof|bay', 'awning|roof', 'roof|awning', 'porch|roof', 'roof|porch', 'pizza place|pizza terrace']);
 
 const props = (root: THREE.Object3D): { name: string; box: THREE.Box3 }[] => {
   root.updateMatrixWorld(true);
@@ -68,7 +68,7 @@ describe('town props never sit inside each other', () => {
   });
 
   it('stands every prop on the ground (nothing floats)', () => {
-    const floating = all.filter((p) => !p.name.startsWith('bed') && p.name !== 'awning' && p.name !== 'roof sign' && p.name !== 'porch' && p.box.min.y > 0.12).map((p) => `${p.name} (bottom at ${p.box.min.y.toFixed(2)})`);
+    const floating = all.filter((p) => !p.name.startsWith('bed') && p.name !== 'awning' && p.name !== 'roof' && p.name !== 'roof sign' && p.name !== 'porch' && p.box.min.y > 0.12).map((p) => `${p.name} (bottom at ${p.box.min.y.toFixed(2)})`);
     expect(floating).toEqual([]);
   });
 

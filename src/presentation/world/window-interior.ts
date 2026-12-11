@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import { roomProps } from '@presentation/world/room-props';
+import { roomWall } from '@presentation/world/room-walls';
 
 /**
  * Windows you can look into (owner 2026-12-10: "I want the window view to seem 3D — you can calculate
@@ -33,8 +34,10 @@ const FLOORS: Record<RoomKind, string> = {
 
 const f = (n: number): string => n.toFixed(2);
 
-const fragment = (kind: RoomKind): string => {
+const fragment = (kind: RoomKind, alongUv: number | null): string => {
   const [rw, rh, rd] = ROOM[kind];
+  // On curved glass (the bay) rooms follow the glass by its real-size UVs, not a straight world axis.
+  const along = alongUv === null ? `dot(vIWorld, T) / ${f(rw)}` : `vMapUv.x * ${f(alongUv)} / ${f(rw)}`;
   return `
   vec4 sampledDiffuseColor = texture2D(map, vMapUv);
   vec3 ng = cross(dFdx(vIWorld), dFdy(vIWorld));
@@ -43,25 +46,33 @@ const fragment = (kind: RoomKind): string => {
     vec3 N = normalize(vec3(ng.x, 0.0, ng.z));
     if (dot(N, V) > 0.0) N = -N;
     vec3 T = vec3(-N.z, 0.0, N.x);
+    ${alongUv === null ? '' : 'float su = dot(T, dFdx(vIWorld)) * dFdx(vMapUv.x) + dot(T, dFdy(vIWorld)) * dFdy(vMapUv.x); if (su < 0.0) T = -T;'}
     vec3 d = vec3(dot(V, T) / ${f(rw)}, V.y / ${f(rh)}, max(dot(V, -N), 0.05) / ${f(rd)});
     d.x = abs(d.x) < 1e-4 ? 1e-4 : d.x;
     d.y = abs(d.y) < 1e-4 ? 1e-4 : d.y;
-    vec3 p0 = vec3(fract(dot(vIWorld, T) / ${f(rw)}), fract(vIWorld.y / ${f(rh)}), 0.0);
+    vec3 p0 = vec3(fract(${along}), fract(vIWorld.y / ${f(rh)}), 0.0);
     vec3 far = (step(0.0, d) - p0) / d;
     far.z = 1.0 / d.z;
     float t = min(min(far.x, far.y), far.z);
     vec3 hit = clamp(p0 + d * t, 0.0, 1.0);
     vec3 avg = ${WALL[kind]};
     vec3 col;
+    float edge;
     if (t == far.z) {
-      col = texture2D(map, hit.xy).rgb;
+      col = texture2D(uWall, hit.xy).rgb;
+      edge = min(min(hit.x, 1.0 - hit.x), min(hit.y, 1.0 - hit.y));
     } else if (t == far.x) {
       col = avg * (0.72 + 0.12 * hit.y);
+      edge = min(min(hit.y, 1.0 - hit.y), 1.0 - hit.z);
     } else if (d.y < 0.0) {
       col = ${FLOORS[kind]};
+      edge = min(min(hit.x, 1.0 - hit.x), 1.0 - hit.z);
     } else {
       col = avg * 1.12 + vec3(1.0, 0.8, 0.45) * 0.45 * smoothstep(0.35, 0.0, distance(hit.xz, vec2(0.5, 0.45)));
+      edge = min(min(hit.x, 1.0 - hit.x), 1.0 - hit.z);
     }
+    // Soft shade into the room's corners and edges.
+    col *= 0.68 + 0.32 * smoothstep(0.0, 0.14, edge);
     col *= mix(1.04, 0.72, hit.z);
     float tc = 0.42 / d.z;
     vec2 pc = p0.xy + d.xy * tc;
@@ -79,18 +90,20 @@ const fragment = (kind: RoomKind): string => {
 };
 
 /** Turns a lit window's painted view into a room behind the glass. */
-export const interiorMapped = (m: THREE.MeshBasicMaterial, kind: RoomKind): THREE.MeshBasicMaterial => {
+export const interiorMapped = (m: THREE.MeshBasicMaterial, kind: RoomKind, alongUv: number | null = null): THREE.MeshBasicMaterial => {
   const props = roomProps(kind);
   if (props === null) return m;
+  const wall = roomWall(kind) ?? m.map;
   m.onBeforeCompile = (shader) => {
     shader.uniforms['uProps'] = { value: props };
+    shader.uniforms['uWall'] = { value: wall };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vIWorld;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvIWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vIWorld;\nuniform sampler2D uProps;')
-      .replace('#include <map_fragment>', fragment(kind));
+      .replace('#include <common>', '#include <common>\nvarying vec3 vIWorld;\nuniform sampler2D uProps;\nuniform sampler2D uWall;')
+      .replace('#include <map_fragment>', fragment(kind, alongUv));
   };
-  m.customProgramCacheKey = () => `interior-${kind}`;
+  m.customProgramCacheKey = () => `interior-${kind}-${alongUv ?? 'flat'}`;
   return m;
 };

@@ -121,10 +121,11 @@ export const roomProps = (kind: RoomKind): THREE.Texture | null => {
   let tex: THREE.Texture | null = null;
   if (typeof document !== 'undefined') {
     const cv = document.createElement('canvas');
-    cv.width = W;
-    cv.height = H;
+    cv.width = W * 2;
+    cv.height = H * 2;
     const c = cv.getContext('2d');
     if (c !== null) {
+      c.scale(2, 2);
       ({ diner, home, shop })[kind](c);
       tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;

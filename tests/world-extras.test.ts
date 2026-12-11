@@ -153,8 +153,12 @@ describe('town camera', () => {
     lot.traverse((o: THREE.Object3D) => {
       if (o.userData['prop'] === 'pizza place') walls.push(o);
     });
+    // The burger place part by part (walls, bay, porch): its roof sweeps round the corner bay, so
+    // the whole thing's box is an L's bounding box and its far corner is open ground.
     const burger = buildBurgerPlace().outside;
-    for (const o of [...(walls.length > 0 ? walls : [lot]), burger]) {
+    const parts = burger.children.filter((c: THREE.Object3D) => ['burger place', 'bay', 'porch'].includes(c.userData['prop'] as string));
+    expect(parts.length).toBe(3);
+    for (const o of [...(walls.length > 0 ? walls : [lot]), ...parts]) {
       o.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(o);
       for (const x of [b.min.x + 0.2, b.max.x - 0.2]) for (const z of [b.min.z + 0.2, b.max.z - 0.2]) expect(inside(x, 2.5, z)).toBe(true);

@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { mesh } from '@presentation/world/materials';
 import { DINER } from '@presentation/world/town-layout';
 import { SW, brickChimney, cornerBoard, doubleDoor, drainpipe, flowerBox, paneWindow, plankWall, sbox, wallLantern, type WallColors } from '@presentation/world/swedish-parts';
-import { hippedRoof } from '@presentation/world/swedish-roof';
+import { roundedHipRoof } from '@presentation/world/rounded-hip-roof';
 import { stripedAwning } from '@presentation/world/pizza-parts';
 import { windowView } from '@presentation/world/textures';
-import { BAY_FRONT_X, bay } from '@presentation/world/burger-bay';
+import { BAY, BAY_FRONT_X, bay } from '@presentation/world/burger-bay';
 import { BG } from '@presentation/world/burger-palette';
 
 /**
@@ -36,7 +36,7 @@ const wallAt = (g: THREE.Group, w: number, x: number, z: number, rot: number): v
 };
 
 /** The walls, corner boards, the hipped roof and its chimney. */
-const shell = (g: THREE.Group, bayG: THREE.Group): void => {
+const shell = (g: THREE.Group, bayG: THREE.Group, roofG: THREE.Group): void => {
   const { x0, x1, z0, z1, doorX } = DINER;
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
@@ -60,9 +60,9 @@ const shell = (g: THREE.Group, bayG: THREE.Group): void => {
     if (z < 0) p.rotation.y = Math.PI;
     g.add(p);
   }
-  const roof = hippedRoof(x1 - x0, z1 - z0, RISE, BG.tile, BG.tileDark, 0.22);
+  const roof = roundedHipRoof(x1 - x0, z1 - z0, RISE, 0.22, { x: BAY.x - cx, z: BAY.z - cz, r: BAY.r + 0.22 }, BG.tile, BG.tileDark);
   roof.position.set(cx, BURGER_H, cz);
-  g.add(roof);
+  roofG.add(roof);
   const chimney = brickChimney(1.3);
   chimney.position.set(x0 + 2.6, BURGER_H + RISE * 0.55, cz - 1.9);
   g.add(chimney);
@@ -205,9 +205,13 @@ const sidesAndBack = (g: THREE.Group): void => {
   g.add(fb);
 };
 
-/** Builds the bar into `building`, the glass porch into `porch`, the hatch awning into `awning`, the corner bay into `bayG`; `name` is the porch's name board. */
-export const buildBurgerBuilding = (building: THREE.Group, porch: THREE.Group, awning: THREE.Group, bayG: THREE.Group, name: THREE.Mesh): void => {
-  shell(building, bayG);
+/**
+ * Builds the bar into `building`, the glass porch into `porch`, the hatch awning into `awning`, the
+ * corner bay into `bayG` and the roof (which sweeps over the bay) into `roofG`; `name` is the
+ * porch's name board.
+ */
+export const buildBurgerBuilding = (building: THREE.Group, porch: THREE.Group, awning: THREE.Group, bayG: THREE.Group, roofG: THREE.Group, name: THREE.Mesh): void => {
+  shell(building, bayG, roofG);
   front(building, porch, name);
   hatch(building, awning);
   sidesAndBack(building);
