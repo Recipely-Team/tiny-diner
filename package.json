@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "check:structure": "node scripts/check-structure.mjs",
-    "check": "tsc --noEmit && eslint src tests && node scripts/check-structure.mjs && vitest run"
+    "check": "tsc --noEmit && eslint src tests && node scripts/check-structure.mjs && vitest run",
+    "check:size": "node scripts/assert-bundle-size.mjs 400"
   },
   "license": "AGPL-3.0-only",
   "dependencies": {
