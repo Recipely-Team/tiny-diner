@@ -14,6 +14,7 @@ Clean Architecture layers like the Recipely app — see `docs/architecture.md`:
 
 ## Commands
 `npm run dev` · `npm run check` (typecheck + lint + structure + tests) · `npm run build` (runs check first) · deploy: see the `recipely-host` skill.
+CI (`.github/workflows/ci.yml`) runs `build` and `check:size` (JS gzip budget, 400 KB — raise it only as a stated decision) plus the rooms worker's typecheck and tests on every PR and push to `main`.
 End-to-end (real browsers, not in `check`): `tests/e2e/*.mjs`, run with `PLAYWRIGHT=../recipely-tests/node_modules/playwright/index.mjs node tests/e2e/<name>.mjs` against `npm run dev -- --port 5191`, the rooms worker (`cd worker && npm run dev -- --inspector-port 9230`: two local workers both want debugger port 9229 and the second one dies) and, for saves / garden / market, the games API (`cd ../recipely-chefs-diner/worker && npm run dev -- --port 8787`); or `URL=https://tiny-diner.recipely.net/` for the live game. Suites: garden, market, invite, remote, coop-say, coop.
 
 ## Rules
